@@ -16,7 +16,8 @@
     "dev:api": "turbo -F api dev",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "db:push": "turbo -F api db:push"
+    "db:push": "turbo -F api db:push",
+    "storybook": "pnpm -F @Prezzy/ui storybook"
   },
   "dependencies": {
     "@Prezzy/env": "workspace:*",
