@@ -1,19 +1,11 @@
 import { cn } from "@Prezzy/ui/lib/utils";
 import type * as React from "react";
 
-function Card({
-  className,
-  size = "default",
-  ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+function Card({ className, ...props }: React.ComponentProps<"section">) {
   return (
-    <div
+    <section
       data-slot="card"
-      data-size={size}
-      className={cn(
-        "group/card flex flex-col gap-4 overflow-hidden rounded-xl bg-card py-4 text-xs/relaxed text-card-foreground shadow-[0_12px_40px_rgba(47,51,51,0.06)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-2 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
-        className,
-      )}
+      className={cn("flex flex-col gap-4 rounded-2xl bg-recessed p-5 text-fg", className)}
       {...props}
     />
   );
@@ -21,68 +13,106 @@ function Card({
 
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      data-slot="card-header"
-      className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 px-4 group-data-[size=sm]/card:px-3 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]",
-        className,
-      )}
-      {...props}
-    />
+    <div data-slot="card-header" className={cn("flex items-center justify-between gap-3", className)} {...props} />
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+function CardTitle({ className, ...props }: React.ComponentProps<"h3">) {
   return (
-    <div
+    <h3
       data-slot="card-title"
-      className={cn("font-display text-sm font-medium group-data-[size=sm]/card:text-sm", className)}
+      className={cn("text-lg font-semibold tracking-tight text-fg-strong", className)}
       {...props}
     />
   );
 }
 
-function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="card-description"
-      className={cn("text-xs/relaxed text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
-
-function CardAction({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="card-action"
-      className={cn("col-start-2 row-span-2 row-start-1 self-start justify-self-end", className)}
-      {...props}
-    />
-  );
+function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
+  return <p data-slot="card-description" className={cn("text-sm text-fg-subtle", className)} {...props} />;
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-content"
-      className={cn("px-4 group-data-[size=sm]/card:px-3", className)}
+      className={cn("rounded-xl border border-hairline bg-surface px-4", className)}
       {...props}
     />
   );
 }
 
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="card-footer" className={cn("flex items-center gap-2", className)} {...props} />;
+}
+
+function Tile({
+  className,
+  title,
+  meta,
+  action,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"div">, "title"> & {
+  title: React.ReactNode;
+  meta?: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
-    <div
-      data-slot="card-footer"
-      className={cn(
-        "flex items-center p-4 pt-0 group-data-[size=sm]/card:p-3 group-data-[size=sm]/card:pt-0",
-        className,
-      )}
-      {...props}
-    />
+    <div data-slot="tile" className={cn("group/tile flex min-w-0 flex-col gap-2", className)} {...props}>
+      <div className="rounded-xl border border-hairline bg-surface p-1.5 shadow-xs transition-shadow duration-200 ease-out group-hover/tile:shadow-md">
+        <div className="relative aspect-video overflow-hidden rounded-lg bg-recessed">{children}</div>
+      </div>
+      <div className="flex items-start gap-2 px-0.5">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-fg">{title}</p>
+          {meta && <p className="truncate text-xs text-fg-subtle">{meta}</p>}
+        </div>
+        {action}
+      </div>
+    </div>
   );
 }
 
-export { Card, CardHeader, CardFooter, CardTitle, CardAction, CardDescription, CardContent };
+function Panel({
+  className,
+  title,
+  description,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"section">, "title"> & { title?: React.ReactNode; description?: React.ReactNode }) {
+  return (
+    <section data-slot="panel" className={cn("flex flex-col gap-2", className)} {...props}>
+      {(title || description) && (
+        <div className="flex flex-col gap-0.5 px-0.5">
+          {title && <h3 className="text-sm font-semibold text-fg">{title}</h3>}
+          {description && <p className="text-xs text-fg-subtle">{description}</p>}
+        </div>
+      )}
+      <div className="divide-y divide-hairline rounded-xl border border-hairline bg-surface shadow-xs">{children}</div>
+    </section>
+  );
+}
+
+function PanelRow({
+  className,
+  label,
+  hint,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"div">, "label"> & { label: React.ReactNode; hint?: React.ReactNode }) {
+  return (
+    <div data-slot="panel-row" className={cn("flex min-h-12 items-center gap-4 px-4 py-2.5", className)} {...props}>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm text-fg">{label}</p>
+        {hint && <p className="text-xs text-fg-subtle">{hint}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Island({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="island" className={cn("island flex items-center gap-1 p-1", className)} {...props} />;
+}
+
+export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, Tile, Panel, PanelRow, Island };

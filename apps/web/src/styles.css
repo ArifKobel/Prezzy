@@ -1,4 +1,3 @@
-/* Slide fonts — decoupled from the app UI font; downloaded on demand per @font-face */
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/manrope";
 @import "@fontsource-variable/space-grotesk";
@@ -17,25 +16,16 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-@font-face {
-  font-family: "Cabinet Grotesk";
-  src: url("/fonts/CabinetGrotesk-Variable.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-
-/* List marker follows text alignment (propagate from inner <p> to <li>) */
 li:has(> p[style*="center"]) { text-align: center; }
 li:has(> p[style*="right"]) { text-align: right; }
 
-/* react-moveable handle styling to match the design system */
 .prezzy-moveable .moveable-line {
-  background: var(--color-primary) !important;
-  opacity: 0.7;
+  background: #18181b !important;
+  opacity: 0.85;
 }
 .prezzy-moveable .moveable-control {
-  background: white !important;
-  border: 2px solid var(--color-primary) !important;
+  background: var(--color-brand) !important;
+  border: 1.5px solid #18181b !important;
   border-radius: 2px !important;
   width: 8px !important;
   height: 8px !important;
@@ -51,13 +41,12 @@ li:has(> p[style*="right"]) { text-align: right; }
   margin-left: -7px !important;
 }
 .prezzy-moveable .moveable-rotation-line {
-  background: var(--color-primary) !important;
+  background: #18181b !important;
   opacity: 0.4;
   width: 1px !important;
   height: 20px !important;
 }
 
-/* Landing page */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes landing-progress {
     from { transform: scaleX(0); }
@@ -70,5 +59,9 @@ li:has(> p[style*="right"]) { text-align: right; }
   @keyframes landing-pop {
     from { opacity: 0; transform: scale(0.6) translateY(10px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes landing-rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 }

@@ -1,19 +1,43 @@
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cn } from "@Prezzy/ui/lib/utils";
+import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+const fieldControl =
+  "w-full min-w-0 rounded-md border border-line bg-surface text-fg transition-[border-color,box-shadow] duration-150 ease-out outline-none placeholder:text-fg-placeholder hover:border-fg-muted/70 focus-visible:border-fg-subtle focus-visible:ring-4 focus-visible:ring-fg/[0.06] disabled:cursor-not-allowed disabled:bg-recessed disabled:text-fg-subtle aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/10";
+
+const inputVariants = cva(fieldControl, {
+  variants: {
+    size: {
+      sm: "h-8 px-2.5 text-sm",
+      md: "h-9 px-3 text-sm",
+      lg: "h-11 px-3.5 text-base",
+    },
+  },
+  defaultVariants: { size: "md" },
+});
+
+type InputProps = Omit<React.ComponentProps<"input">, "size"> & VariantProps<typeof inputVariants>;
+
+function Input({ className, size, type, ...props }: InputProps) {
   return (
     <InputPrimitive
       type={type}
       data-slot="input"
-      className={cn(
-        "h-8 w-full min-w-0 rounded-none border-b border-input bg-card px-3 py-1 text-xs transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-xs file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-0 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:text-xs dark:bg-card dark:aria-invalid:border-destructive/50",
-        className,
-      )}
+      className={cn(inputVariants({ size }), className)}
       {...props}
     />
   );
 }
 
-export { Input };
+function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  return (
+    <textarea
+      data-slot="textarea"
+      className={cn(fieldControl, "min-h-24 resize-y px-3 py-2 text-sm leading-relaxed", className)}
+      {...props}
+    />
+  );
+}
+
+export { Input, Textarea, fieldControl, inputVariants };
