@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import DemoButton from "@/components/demo-button";
+import { AudienceStage } from "@/components/landing/audience-stage";
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 import { meQueryOptions } from "@/lib/api/auth";
@@ -30,41 +31,54 @@ function AuthPage() {
   }, [error]);
 
   return (
-    <div className="flex h-full flex-col bg-surface">
-      <nav className="flex items-center justify-between border-b border-border px-8 py-4">
-        <Link to="/" className="font-display text-lg font-extrabold tracking-tight text-foreground">
-          Prezzy<span className="text-primary">.</span>
-        </Link>
-      </nav>
-
-      <main className="flex flex-1 items-center justify-center overflow-y-auto px-8 py-10">
-        <div className="w-full max-w-sm">
-          {mode === "signin" ? (
-            <SignInForm
-              onSwitchToSignUp={() => setMode("signup")}
-              onSuccess={oauth ? continueOAuth : undefined}
-              hideGoogle={Boolean(oauth)}
-            />
-          ) : (
-            <SignUpForm
-              onSwitchToSignIn={() => setMode("signin")}
-              onSuccess={oauth ? continueOAuth : undefined}
-              hideGoogle={Boolean(oauth)}
-            />
-          )}
-          <p className="mt-4 text-center font-sans text-sm text-muted-foreground">
-            Just looking around?{" "}
-            <DemoButton className="font-semibold text-primary hover:underline disabled:opacity-40">
-              Try the demo
-            </DemoButton>
-          </p>
-          <div className="mt-10 flex items-center justify-center gap-6 font-sans text-[11px] text-muted-foreground/50">
-            <span>© 2026 Prezzy. All rights reserved.</span>
-            <Link to="/privacy" className="transition-colors hover:text-foreground">Privacy</Link>
-            <Link to="/terms" className="transition-colors hover:text-foreground">Terms</Link>
+    <div className="grid min-h-svh bg-canvas text-fg lg:grid-cols-2">
+      <div className="flex min-h-svh flex-col">
+        <header className="flex h-14 items-center px-9 sm:px-[52px]">
+          <Link to="/" className="text-md font-bold tracking-tight text-fg-strong">
+            prezzy
+          </Link>
+        </header>
+        <main className="flex flex-1 items-center px-9 py-10 sm:px-[52px]">
+          <div className="mx-auto w-full max-w-sm">
+            {mode === "signin" ? (
+              <SignInForm
+                onSwitchToSignUp={() => setMode("signup")}
+                onSuccess={oauth ? continueOAuth : undefined}
+                hideGoogle={Boolean(oauth)}
+              />
+            ) : (
+              <SignUpForm
+                onSwitchToSignIn={() => setMode("signin")}
+                onSuccess={oauth ? continueOAuth : undefined}
+                hideGoogle={Boolean(oauth)}
+              />
+            )}
+            <p className="mt-2 text-sm text-fg-subtle">
+              Just looking around?{" "}
+              <DemoButton className="font-medium text-fg-strong hover:underline disabled:opacity-40">
+                Try the demo
+              </DemoButton>
+            </p>
           </div>
-        </div>
-      </main>
+        </main>
+        <footer className="flex items-center gap-5 px-9 py-6 text-xs text-fg-muted sm:px-[52px]">
+          <Link to="/privacy" className="hover:text-fg">
+            Privacy
+          </Link>
+          <Link to="/terms" className="hover:text-fg">
+            Terms
+          </Link>
+          <span>MIT licensed</span>
+        </footer>
+      </div>
+      <div className="hidden p-3 pl-0 lg:block">
+        <AudienceStage className="sticky top-3 h-[calc(100svh-24px)] cursor-crosshair">
+          <div data-avoid className="absolute bottom-10 left-10 z-10 max-w-sm cursor-auto">
+            <p className="text-3xl leading-tight font-semibold tracking-tight text-white">Slides that talk back.</p>
+            <p className="mt-2 text-sm text-white/50">Every tile is someone in the room, waiting for your next question.</p>
+          </div>
+        </AudienceStage>
+      </div>
     </div>
   );
 }

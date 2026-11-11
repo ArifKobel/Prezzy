@@ -1,8 +1,9 @@
-import { Input } from "@Prezzy/ui/components/input";
+import { Button } from "@Prezzy/ui/components/button";
 import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import z from "zod";
+import { AuthField } from "@/components/auth-field";
 import GoogleSignInButton from "@/components/google-sign-in-button";
 import { useLogin } from "@/lib/api/auth";
 
@@ -40,64 +41,60 @@ export default function SignInForm({
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground">Welcome back<span className="text-primary">.</span></h1>
-      <p className="mt-1.5 font-sans text-sm text-muted-foreground">Sign in to your workspace</p>
+      <h1 className="text-2xl font-semibold tracking-tight text-fg-strong">Welcome back</h1>
+      <p className="mt-1 text-sm text-fg-subtle">Sign in to keep working on your decks.</p>
+
+      {hideGoogle ? null : <GoogleSignInButton />}
 
       <form
-        onSubmit={(e) => { e.preventDefault(); form.handleSubmit(); }}
-        className="mt-8 space-y-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          form.handleSubmit();
+        }}
+        className="mt-6 flex flex-col gap-4"
       >
         <form.Field name="email">
           {(field) => (
-            <div className="space-y-1.5">
-              <label htmlFor={field.name} className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/70">Email</label>
-              <Input
-                id={field.name} name={field.name} type="email"
-                value={field.state.value} onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                className="border-0 border-b border-outline-variant/20 bg-surface-container-lowest rounded-none px-1 font-sans text-sm focus:border-primary focus:ring-0"
-              />
-              {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="font-sans text-xs text-error">{error?.message}</p>
-              ))}
-            </div>
+            <AuthField
+              name={field.name}
+              label="Email"
+              type="email"
+              autoComplete="email"
+              value={field.state.value}
+              errors={field.state.meta.errors}
+              onBlur={field.handleBlur}
+              onChange={field.handleChange}
+            />
           )}
         </form.Field>
-
         <form.Field name="password">
           {(field) => (
-            <div className="space-y-1.5">
-              <label htmlFor={field.name} className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/70">Password</label>
-              <Input
-                id={field.name} name={field.name} type="password"
-                value={field.state.value} onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                className="border-0 border-b border-outline-variant/20 bg-surface-container-lowest rounded-none px-1 font-sans text-sm focus:border-primary focus:ring-0"
-              />
-              {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="font-sans text-xs text-error">{error?.message}</p>
-              ))}
-            </div>
+            <AuthField
+              name={field.name}
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+              value={field.state.value}
+              errors={field.state.meta.errors}
+              onBlur={field.handleBlur}
+              onChange={field.handleChange}
+            />
           )}
         </form.Field>
-
         <form.Subscribe selector={(s) => ({ canSubmit: s.canSubmit, isSubmitting: s.isSubmitting })}>
           {({ canSubmit, isSubmitting }) => (
-            <button
-              type="submit" disabled={!canSubmit || isSubmitting}
-              className="w-full bg-primary px-4 py-2.5 font-sans text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-dim disabled:opacity-40"
-            >
-              {isSubmitting ? "Signing in…" : "Sign In"}
-            </button>
+            <Button type="submit" size="lg" className="mt-2 w-full" disabled={!canSubmit} loading={isSubmitting}>
+              Sign in
+            </Button>
           )}
         </form.Subscribe>
       </form>
 
-      {hideGoogle ? null : <GoogleSignInButton />}
-
-      <p className="mt-6 text-center font-sans text-sm text-muted-foreground">
-        Don't have an account?{" "}
-        <button onClick={onSwitchToSignUp} className="font-semibold text-primary hover:underline">Sign up</button>
+      <p className="mt-6 text-sm text-fg-subtle">
+        No account yet?{" "}
+        <button type="button" onClick={onSwitchToSignUp} className="font-medium text-fg-strong hover:underline">
+          Create one
+        </button>
       </p>
     </div>
   );

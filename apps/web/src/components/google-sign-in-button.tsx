@@ -1,18 +1,13 @@
 import { env } from "@Prezzy/env/web";
+import { buttonVariants } from "@Prezzy/ui/components/button";
+import { cn } from "@Prezzy/ui/lib/utils";
 
 export default function GoogleSignInButton() {
   return (
     <>
-      <div className="mt-6 flex items-center gap-3">
-        <span className="h-px flex-1 bg-outline-variant/20" />
-        <span className="font-sans text-[11px] uppercase tracking-[0.08em] text-muted-foreground/50">
-          or
-        </span>
-        <span className="h-px flex-1 bg-outline-variant/20" />
-      </div>
       <a
         href={`${env.VITE_API_URL}/api/auth/google`}
-        className="mt-6 flex w-full items-center justify-center gap-2.5 border border-outline-variant/30 bg-surface-container-lowest px-4 py-2.5 font-sans text-xs font-bold text-foreground transition-colors hover:bg-surface-container"
+        className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "mt-6 w-full")}
       >
         <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
           <path
@@ -34,6 +29,11 @@ export default function GoogleSignInButton() {
         </svg>
         Continue with Google
       </a>
+      <div className="mt-6 flex items-center gap-3 text-xs text-fg-muted">
+        <span className="h-px flex-1 bg-hairline" />
+        or with email
+        <span className="h-px flex-1 bg-hairline" />
+      </div>
     </>
   );
 }
