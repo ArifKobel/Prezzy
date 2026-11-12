@@ -13,8 +13,8 @@ export function PresentationThumbnail({
 
   if (!data || data.elements.length === 0) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-surface-container">
-        <span className="font-sans text-[10px] text-muted-foreground/30">
+      <div className="flex h-full w-full items-center justify-center bg-recessed">
+        <span className="text-2xs text-fg-muted">
           Empty
         </span>
       </div>

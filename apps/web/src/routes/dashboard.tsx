@@ -1,9 +1,14 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Card, CardHeader, CardTitle, Tile } from "@Prezzy/ui/components/card";
+import { EmptyState } from "@Prezzy/ui/components/empty-state";
+import { Spinner } from "@Prezzy/ui/components/spinner";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PresentationIcon } from "lucide-react";
+import { useState } from "react";
 import { AuthGuard } from "@/components/auth-guard";
-import { ContinueCard } from "@/components/dashboard/continue-card";
+import { PresentationRow } from "@/components/dashboard/presentation-row";
+import { NewPresentationTile, PresentationTile } from "@/components/dashboard/presentation-tile";
 import { DashboardShell } from "@/components/dashboard/shell";
-import { NewDraftCard } from "@/components/dashboard/new-draft-card";
-import { PresentationCard } from "@/components/dashboard/presentation-card";
+import DemoButton from "@/components/demo-button";
 import { meQueryOptions, useMe } from "@/lib/api/auth";
 import {
   firstSlideElementsQueryOptions,
@@ -21,7 +26,7 @@ export const Route = createFileRoute("/dashboard")({
         queryClient.ensureQueryData(presentationsQueryOptions),
       ]);
       await Promise.all(
-        presentations.slice(0, 8).map((p) => queryClient.ensureQueryData(firstSlideElementsQueryOptions(p.id))),
+        presentations.slice(0, 12).map((p) => queryClient.ensureQueryData(firstSlideElementsQueryOptions(p.id))),
       );
     } catch {}
   },
@@ -31,20 +36,28 @@ function DashboardRoute() {
   return (
     <AuthGuard
       authenticated={<DashboardPage />}
-      unauthenticated={<RedirectToHome />}
+      unauthenticated={<RedirectToLogin />}
       loading={
         <div className="flex h-full items-center justify-center">
-          <div className="size-5 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+          <Spinner />
         </div>
       }
     />
   );
 }
 
-function RedirectToHome() {
+function RedirectToLogin() {
   const navigate = useNavigate();
   navigate({ to: "/login" });
   return null;
+}
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 5) return "Up late";
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
 }
 
 function DashboardPage() {
@@ -52,54 +65,83 @@ function DashboardPage() {
   const { data: presentations } = usePresentations();
   const createPresentation = useCreatePresentation();
   const navigate = useNavigate();
-
-  if (user === undefined || presentations === undefined) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <div className="size-5 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
-      </div>
-    );
-  }
-
-  const [mostRecent, ...rest] = presentations;
+  const [creating, setCreating] = useState(false);
 
   async function handleCreateNew() {
-    const created = await createPresentation({ title: "Untitled Presentation" });
-    navigate({ to: "/editor/$presentationId", params: { presentationId: created.id } });
+    setCreating(true);
+    try {
+      const created = await createPresentation({ title: "Untitled Presentation" });
+      navigate({ to: "/editor/$presentationId", params: { presentationId: created.id } });
+    } finally {
+      setCreating(false);
+    }
   }
+
+  const firstName = user?.name?.split(" ")[0];
+  const recent = presentations?.slice(0, 3) ?? [];
 
   return (
     <DashboardShell activePage="dashboard">
-      <div>
-        <h1 className="font-display text-5xl font-extrabold tracking-tight text-foreground">
-          Dashboard<span className="text-primary">.</span>
+      <div className="flex flex-col gap-10">
+        <h1 className="text-3xl font-semibold tracking-tight text-fg-strong">
+          {greeting()}
+          {firstName ? `, ${firstName}` : ""}
         </h1>
 
-        {mostRecent && (
-          <section className="mt-10">
-            <h2 className="mb-4 font-display text-base font-bold text-foreground">Pick up where you left off</h2>
-            <ContinueCard presentation={mostRecent} />
-          </section>
-        )}
-
-        <section className="mt-12">
-          <div className="mb-5 flex items-baseline gap-4">
-            <h2 className="font-display text-base font-bold text-foreground">
-              {mostRecent ? "All presentations" : "Recent presentations"}
-            </h2>
-            <button
-              onClick={() => navigate({ to: "/presentations" })}
-              className="font-sans text-xs font-semibold text-primary hover:underline"
-            >
-              View all
-            </button>
-          </div>
-          <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {rest.slice(0, 7).map((p) => (
-              <PresentationCard key={p.id} presentation={p} />
+        <Card>
+          <CardHeader>
+            <CardTitle>Start something new</CardTitle>
+          </CardHeader>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <NewPresentationTile onClick={handleCreateNew} pending={creating} />
+            <DemoButton className="rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-focus">
+              <Tile title="Live quiz demo" meta="See how the audience joins">
+                <div className="flex size-full flex-col justify-end gap-0.5 bg-fg-strong p-3 text-fg-inverse">
+                  <span className="text-2xs font-medium opacity-60">Quiz</span>
+                  <span className="text-sm leading-tight font-semibold tracking-tight">What keeps everyone's edits in sync?</span>
+                </div>
+              </Tile>
+            </DemoButton>
+            {recent.slice(0, 2).map((p) => (
+              <PresentationTile key={p.id} presentation={p} />
             ))}
-            <NewDraftCard onClick={handleCreateNew} />
           </div>
+        </Card>
+
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-lg font-semibold tracking-tight text-fg-strong">Your presentations</h2>
+            {presentations && presentations.length > 8 && (
+              <Link to="/presentations" className="text-sm font-medium text-fg-subtle hover:text-fg">
+                View all
+              </Link>
+            )}
+          </div>
+
+          {presentations === undefined ? (
+            <div className="flex h-40 items-center justify-center">
+              <Spinner />
+            </div>
+          ) : presentations.length === 0 ? (
+            <EmptyState
+              icon={<PresentationIcon />}
+              title="No presentations yet"
+              description="Create a blank presentation or open the demo to see a live quiz in action."
+            />
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-hairline bg-surface shadow-xs">
+              <div className="grid grid-cols-[1fr_120px_72px] gap-4 border-b border-hairline px-4 py-2 text-xs font-medium text-fg-subtle">
+                <span>Name</span>
+                <span>Last edited</span>
+                <span />
+              </div>
+              <div className="divide-y divide-hairline">
+                {presentations.slice(0, 8).map((p) => (
+                  <PresentationRow key={p.id} presentation={p} />
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       </div>
     </DashboardShell>
