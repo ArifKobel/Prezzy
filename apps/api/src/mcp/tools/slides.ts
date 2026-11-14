@@ -34,6 +34,24 @@ export const slideTools = (slides: SlideActionsService): McpTool[] => [
         : slides.add(userId, presentationId, afterSlideId),
   }),
   defineTool({
+    name: "question_add",
+    description:
+      "Add an interactive question as a group of slides. poll and quiz create Question, Voting and Results slides; wordcloud creates Voting and Results. All slides of the group share the question, options and timer. The audience answers while the Voting slide is live. timerSeconds 0 means the presenter advances by hand; a positive value advances to Results automatically.",
+    scope: "presentations:write",
+    input: z.object({
+      presentationId: uuid,
+      afterSlideId: uuid.optional(),
+      kind: z.enum(["poll", "quiz", "wordcloud"]),
+      question: z.string().max(300).optional(),
+      options: z.array(z.string().min(1).max(120)).min(2).max(6).optional(),
+      correctOption: z.number().int().min(0).optional().describe("Zero-based index of the right answer. Quiz only."),
+      timerSeconds: z.number().int().min(0).max(600).optional(),
+      prompt: z.string().max(300).optional().describe("Word cloud prompt."),
+    }),
+    run: ({ presentationId, afterSlideId, kind, ...props }, { userId }) =>
+      slides.addQuestion(userId, presentationId, { kind, afterSlideId, props }),
+  }),
+  defineTool({
     name: "slide_set_content",
     description:
       "Atomically replace every element on one slide. Element order defines slide-local zIndex 0..n-1. Coordinates are percentages of a 16:9 slide (0-100), not pixels.",

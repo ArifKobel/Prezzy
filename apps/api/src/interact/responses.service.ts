@@ -9,7 +9,7 @@ import type { AudienceResponse } from "@/shared";
 import type { SubmitResponseDto } from "@/interact/dto/submit-response.dto";
 import { toResponse } from "@/interact/response.serializer";
 
-const DEFAULT_TIMER_SECONDS = 20;
+const TIMER_GRACE_SECONDS = 2;
 const DEFAULT_MAX_RESPONSES = 1;
 
 @Injectable()
@@ -31,35 +31,41 @@ export class ResponsesService {
   }
 
   async submit(dto: SubmitResponseDto): Promise<AudienceResponse> {
-    const { element, presentation } = await this.access.element(dto.elementId);
+    const { element, slide, presentation } = await this.access.element(dto.elementId);
     const target = this.access.target(presentation);
+
+    if (element.type !== "quiz" && element.type !== "wordcloud") {
+      throw new ConflictException("This element does not take answers");
+    }
+    if (element.props?.sourceId) {
+      throw new ConflictException("Answers go to the voting slide of this question");
+    }
+    if (presentation.liveSlideId !== slide.id) {
+      throw new ConflictException("This question is not open right now");
+    }
+
+    const timerSeconds = element.props?.timerSeconds ?? 0;
+    const openedAt = presentation.quizStartedAt ?? 0;
+    const elapsed = openedAt > 0 ? (Date.now() - openedAt) / 1000 : 0;
+    if (timerSeconds > 0 && elapsed > timerSeconds + TIMER_GRACE_SECONDS) {
+      throw new ConflictException("Time is up for this question");
+    }
 
     let correct: boolean | null = null;
     let score: number | null = null;
 
     if (element.type === "quiz") {
-      if (presentation.quizElementId !== dto.elementId || presentation.quizPhase !== "answering") {
-        throw new ConflictException("Quiz is not accepting answers right now");
-      }
-
       const options = element.props?.options ?? [];
+      if (!options.includes(dto.value)) {
+        throw new ConflictException("Unknown answer");
+      }
       const correctOption = element.props?.correctOption;
-      if (correctOption != null) correct = dto.value === options[correctOption];
-
-      const timerSeconds = element.props?.timerSeconds ?? DEFAULT_TIMER_SECONDS;
-      const timeScoring = element.props?.timeScoring ?? true;
-      const startedAt = presentation.quizStartedAt ?? 0;
-
-      if (correct) {
-        if (!timeScoring || startedAt <= 0) {
-          score = 1000;
-        } else {
-          const elapsed = (Date.now() - startedAt) / 1000;
-          const fraction = Math.max(0, 1 - elapsed / timerSeconds);
-          score = Math.max(100, Math.round(1000 * fraction));
-        }
-      } else {
-        score = 0;
+      if (correctOption != null) {
+        correct = dto.value === options[correctOption];
+        const timeScoring = (element.props?.timeScoring ?? true) && timerSeconds > 0;
+        if (!correct) score = 0;
+        else if (!timeScoring) score = 1000;
+        else score = Math.max(100, Math.round(1000 * Math.max(0, 1 - elapsed / timerSeconds)));
       }
 
       const [previous] = await this.db

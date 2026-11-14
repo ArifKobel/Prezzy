@@ -11,7 +11,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { ElementProps, ElementType, PresentationTheme, QuizPhase } from "@/shared";
+import type { ElementProps, ElementType, PresentationTheme } from "@/shared";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -28,7 +28,7 @@ export const presentations = pgTable("presentations", {
   joinCode: text("join_code").unique(),
   liveSlideId: uuid("live_slide_id"),
   quizElementId: uuid("quiz_element_id"),
-  quizPhase: text("quiz_phase").$type<QuizPhase>(),
+  quizPhase: text("quiz_phase"),
   quizStartedAt: bigint("quiz_started_at", { mode: "number" }),
   theme: jsonb("theme").$type<PresentationTheme>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

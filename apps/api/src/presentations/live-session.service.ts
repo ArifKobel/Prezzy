@@ -13,7 +13,6 @@ import {
 import { EventsService } from "@/events/events.service";
 import { PresenceService } from "@/presence/presence.service";
 import type { LeaderboardEntry, Presentation } from "@/shared";
-import type { SetQuizDto } from "@/presentations/dto/set-quiz.dto";
 import { toPresentation } from "@/presentations/presentation.serializer";
 
 @Injectable()
@@ -29,24 +28,8 @@ export class LiveSessionService {
     await this.access.ownedPresentation(id, userId);
     return this.applyUpdate(id, {
       liveSlideId: slideId,
-      quizElementId: null,
-      quizPhase: null,
-      quizStartedAt: null,
+      quizStartedAt: slideId ? Date.now() : null,
     });
-  }
-
-  async setQuiz(id: string, userId: string, dto: SetQuizDto): Promise<Presentation> {
-    await this.access.ownedPresentation(id, userId);
-    return this.applyUpdate(id, {
-      quizElementId: dto.elementId,
-      quizPhase: dto.phase,
-      quizStartedAt: dto.phase === "answering" ? Date.now() : 0,
-    });
-  }
-
-  async clearQuiz(id: string, userId: string): Promise<Presentation> {
-    await this.access.ownedPresentation(id, userId);
-    return this.applyUpdate(id, { quizElementId: null, quizPhase: null, quizStartedAt: null });
   }
 
   async leaderboard(id: string, userId: string): Promise<LeaderboardEntry[]> {
@@ -61,6 +44,7 @@ export class LiveSessionService {
 
     const entries = new Map<string, LeaderboardEntry>();
     for (const { response } of rows) {
+      if (response.correct === null) continue;
       const entry = entries.get(response.participantId) ?? {
         name: response.participantName ?? "Anonymous",
         score: 0,

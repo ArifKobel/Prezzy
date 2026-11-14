@@ -1,4 +1,5 @@
 import {
+  addQuestion,
   addSlide,
   addSlideWithElements,
   duplicateSlide,
@@ -8,8 +9,10 @@ import {
   setSlideBg,
   setSlideTitle,
   slideIds,
+  type QuestionKind,
   type SlideElementInput,
 } from "@Prezzy/editor-doc";
+import type { ElementProps } from "@Prezzy/shared";
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { DocEditor, requireSlide } from "@/deck-actions/doc-editor";
 import { warningsForElements } from "@/deck-actions/element-diagnostics";
@@ -31,6 +34,25 @@ export class SlideActionsService {
       if (input.afterSlideId) requireSlide(doc, input.afterSlideId);
       const created = addSlideWithElements(doc, layoutElements(input), input.afterSlideId, Date.now(), input.title);
       return { ...created, layout: input.layout };
+    });
+  }
+
+  addQuestion(
+    userId: string,
+    presentationId: string,
+    input: { kind: QuestionKind; afterSlideId?: string; props: ElementProps },
+  ) {
+    return this.editor.withDoc(userId, presentationId, (doc) => {
+      if (input.afterSlideId) requireSlide(doc, input.afterSlideId);
+      const options = input.props.options;
+      if (options && (options.length < 2 || options.length > 6)) {
+        throw new BadRequestException("A question needs between 2 and 6 options");
+      }
+      const correct = input.props.correctOption;
+      if (correct != null && (!options || correct < 0 || correct >= options.length)) {
+        throw new BadRequestException("correctOption must point at one of the options");
+      }
+      return addQuestion(doc, input.kind, input.afterSlideId, Date.now(), input.props);
     });
   }
 

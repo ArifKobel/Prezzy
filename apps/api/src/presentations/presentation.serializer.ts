@@ -6,13 +6,7 @@ export const toPresentation = (row: PresentationRow): Presentation => ({
   title: row.title,
   joinCode: row.joinCode,
   liveSlideId: row.liveSlideId,
-  quizState: row.quizElementId
-    ? {
-        elementId: row.quizElementId,
-        phase: row.quizPhase ?? "question",
-        startedAt: row.quizStartedAt ?? 0,
-      }
-    : null,
+  liveSince: row.liveSlideId ? (row.quizStartedAt ?? null) : null,
   theme: row.theme,
   createdAt: row.createdAt.getTime(),
   updatedAt: row.updatedAt.getTime(),
