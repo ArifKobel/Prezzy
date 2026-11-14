@@ -24,13 +24,19 @@ export interface PresentationTheme {
   bodyFont?: string;
 }
 
-export type QuizPhase = "question" | "answering" | "results";
+export type QuestionStage = "question" | "voting" | "results";
 
-export interface QuizState {
-  elementId: string;
-  phase: QuizPhase;
-  startedAt: number;
-}
+export const QUESTION_TYPES = ["quiz", "wordcloud"] as const;
+
+export const SHARED_QUESTION_KEYS = [
+  "question",
+  "options",
+  "correctOption",
+  "timerSeconds",
+  "timeScoring",
+  "prompt",
+  "maxResponses",
+] as const;
 
 export type ElementType =
   | "heading"
@@ -66,6 +72,8 @@ export interface ElementProps {
   textColor?: string;
   prompt?: string;
   maxResponses?: number;
+  sourceId?: string;
+  stage?: QuestionStage;
   heightFitted?: boolean;
 }
 
@@ -80,7 +88,7 @@ export interface Presentation {
   title: string;
   joinCode: string | null;
   liveSlideId: string | null;
-  quizState: QuizState | null;
+  liveSince: number | null;
   theme: PresentationTheme | null;
   createdAt: number;
   updatedAt: number;

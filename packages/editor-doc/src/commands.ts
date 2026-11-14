@@ -1,4 +1,11 @@
-import type { ElementProps, ElementType, PresentationTheme } from "@Prezzy/shared";
+import {
+  type ElementProps,
+  type ElementType,
+  type PresentationTheme,
+  type QuestionStage,
+  QUESTION_TYPES,
+  SHARED_QUESTION_KEYS,
+} from "@Prezzy/shared";
 import * as Y from "yjs";
 import { LOCAL_ORIGIN, type YElement, elementsOf, metaOf, orderedSlideEntries, slidesOf } from "./doc";
 
@@ -108,7 +115,10 @@ export function addSlideWithElements(
 
 export function removeSlide(doc: Y.Doc, slideId: string): void {
   edit(doc, () => {
-    for (const [id] of elementEntries(doc, slideId)) elementsOf(doc).delete(id);
+    for (const [id] of elementEntries(doc, slideId)) {
+      promoteMirror(doc, id);
+      elementsOf(doc).delete(id);
+    }
     slidesOf(doc).delete(slideId);
     renumberSlides(doc);
   });
@@ -201,6 +211,7 @@ export function removeElements(doc: Y.Doc, ids: string[]): void {
       const element = elementsOf(doc).get(id);
       if (!element) continue;
       slideIds.add(element.get("slideId") as string);
+      promoteMirror(doc, id);
       elementsOf(doc).delete(id);
     }
     for (const slideId of slideIds) renumberElements(doc, slideId);
@@ -233,16 +244,187 @@ export function setGeometry(
   });
 }
 
-export function setProps(doc: Y.Doc, id: string, patch: ElementProps): void {
+function applyPatch(element: YElement, patch: Record<string, unknown>): void {
+  const props = element.get("props") as Y.Map<unknown>;
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    if (value === null) props.delete(key);
+    else props.set(key, value);
+  }
+}
+
+const isQuestionType = (type: unknown): boolean =>
+  (QUESTION_TYPES as readonly unknown[]).includes(type);
+
+export function questionKeyOf(element: YElement, id: string): string {
+  const props = element.get("props") as Y.Map<unknown> | undefined;
+  return (props?.get("sourceId") as string | undefined) ?? id;
+}
+
+export function questionMembers(doc: Y.Doc, key: string): Array<[string, YElement]> {
+  return [...elementsOf(doc).entries()].filter(
+    ([id, element]) => isQuestionType(element.get("type")) && questionKeyOf(element, id) === key,
+  );
+}
+
+function promoteMirror(doc: Y.Doc, sourceId: string): void {
+  const source = elementsOf(doc).get(sourceId);
+  if (!source || !isQuestionType(source.get("type"))) return;
+  if (questionKeyOf(source, sourceId) !== sourceId) return;
+  const mirrors = questionMembers(doc, sourceId).filter(([id]) => id !== sourceId);
+  const first = mirrors[0];
+  if (!first) return;
+  const [heirId, heir] = first;
+  applyPatch(heir, { sourceId: null, stage: null });
+  for (const [, mirror] of mirrors.slice(1)) applyPatch(mirror, { sourceId: heirId });
+}
+
+export type ElementPatch = { [K in keyof ElementProps]?: ElementProps[K] | null };
+
+export function setProps(doc: Y.Doc, id: string, patch: ElementPatch): void {
   edit(doc, () => {
     const element = elementsOf(doc).get(id);
     if (!element) return;
-    const props = element.get("props") as Y.Map<unknown>;
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined) continue;
-      if (value === null) props.delete(key);
-      else props.set(key, value);
+    const entries = Object.entries(patch);
+    const shared = entries.filter(([key]) => (SHARED_QUESTION_KEYS as readonly string[]).includes(key));
+    if (shared.length > 0 && isQuestionType(element.get("type"))) {
+      const sharedPatch = Object.fromEntries(shared);
+      for (const [memberId, member] of questionMembers(doc, questionKeyOf(element, id))) {
+        if (memberId !== id) applyPatch(member, sharedPatch);
+      }
     }
+    applyPatch(element, Object.fromEntries(entries));
+  });
+}
+
+export type QuestionKind = "poll" | "quiz" | "wordcloud";
+
+const QUESTION_GEOMETRY = { x: 8, y: 10, width: 84, height: 80 };
+
+const QUESTION_PRESETS: Record<QuestionKind, { type: ElementType; props: ElementProps; stages: QuestionStage[] }> = {
+  poll: {
+    type: "quiz",
+    props: { question: "What should we talk about next?", options: ["Option A", "Option B", "Option C"], timerSeconds: 0 },
+    stages: ["question", "voting", "results"],
+  },
+  quiz: {
+    type: "quiz",
+    props: {
+      question: "Your question here",
+      options: ["Answer A", "Answer B", "Answer C"],
+      correctOption: 0,
+      timerSeconds: 20,
+      timeScoring: true,
+    },
+    stages: ["question", "voting", "results"],
+  },
+  wordcloud: {
+    type: "wordcloud",
+    props: { prompt: "Describe it in one word", maxResponses: 1, timerSeconds: 0 },
+    stages: ["voting", "results"],
+  },
+};
+
+const STAGE_TITLES: Record<QuestionStage, string> = {
+  question: "Question",
+  voting: "Voting",
+  results: "Results",
+};
+
+export function addQuestion(
+  doc: Y.Doc,
+  kind: QuestionKind,
+  afterSlideId?: string,
+  createdAt = Date.now(),
+  overrides: ElementProps = {},
+): { slideIds: string[]; sourceId: string } {
+  return edit(doc, () => {
+    const preset = QUESTION_PRESETS[kind];
+    const shared = { ...preset.props, ...overrides };
+    const slideIds: string[] = [];
+    let previous = afterSlideId;
+    for (const stage of preset.stages) {
+      previous = insertSlide(doc, previous, createdAt + slideIds.length);
+      slidesOf(doc).get(previous)?.set("title", STAGE_TITLES[stage]);
+      slideIds.push(previous);
+    }
+    const votingSlideId = slideIds[preset.stages.indexOf("voting")];
+    if (!votingSlideId) throw new Error("question preset has no voting stage");
+    const [sourceId, source] = createElement(
+      { slideId: votingSlideId, type: preset.type, ...QUESTION_GEOMETRY, props: shared },
+      0,
+      createdAt,
+    );
+    elementsOf(doc).set(sourceId, source);
+    preset.stages.forEach((stage, index) => {
+      const slideId = slideIds[index];
+      if (stage === "voting" || !slideId) return;
+      const [mirrorId, mirror] = createElement(
+        {
+          slideId,
+          type: preset.type,
+          ...QUESTION_GEOMETRY,
+          props: { ...shared, sourceId, stage },
+        },
+        0,
+        createdAt + index + 1,
+      );
+      elementsOf(doc).set(mirrorId, mirror);
+    });
+    return { slideIds, sourceId };
+  });
+}
+
+export function setQuestionStep(
+  doc: Y.Doc,
+  questionKey: string,
+  stage: Exclude<QuestionStage, "voting">,
+  enabled: boolean,
+  createdAt = Date.now(),
+): string | null {
+  return edit(doc, () => {
+    const members = questionMembers(doc, questionKey);
+    const source = members.find(([id]) => id === questionKey)?.[1];
+    if (!source) return null;
+    const existing = members.find(([, el]) => (el.get("props") as Y.Map<unknown>).get("stage") === stage);
+    if (!enabled) {
+      if (!existing) return null;
+      const slideId = existing[1].get("slideId") as string;
+      for (const [id] of elementEntries(doc, slideId)) elementsOf(doc).delete(id);
+      slidesOf(doc).delete(slideId);
+      renumberSlides(doc);
+      return slideId;
+    }
+    if (existing) return existing[1].get("slideId") as string;
+    const sourceSlide = slidesOf(doc).get(source.get("slideId") as string);
+    if (!sourceSlide) return null;
+    const order = (sourceSlide.get("order") as number) + (stage === "question" ? -0.5 : 0.5);
+    const slideId = newId();
+    const slide = new Y.Map<unknown>();
+    slide.set("order", order);
+    slide.set("title", STAGE_TITLES[stage]);
+    slide.set("createdAt", createdAt);
+    slidesOf(doc).set(slideId, slide);
+    renumberSlides(doc);
+    const sourceProps = (source.get("props") as Y.Map<unknown>).toJSON() as ElementProps;
+    const shared = Object.fromEntries(
+      Object.entries(sourceProps).filter(([key]) => (SHARED_QUESTION_KEYS as readonly string[]).includes(key)),
+    );
+    const [mirrorId, mirror] = createElement(
+      {
+        slideId,
+        type: source.get("type") as ElementType,
+        x: source.get("x") as number,
+        y: source.get("y") as number,
+        width: source.get("width") as number,
+        height: source.get("height") as number,
+        props: { ...shared, sourceId: questionKey, stage },
+      },
+      0,
+      createdAt,
+    );
+    elementsOf(doc).set(mirrorId, mirror);
+    return slideId;
   });
 }
 
