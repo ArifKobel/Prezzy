@@ -1,10 +1,16 @@
+import { Avatar } from "@Prezzy/ui/components/avatar";
+import { Button } from "@Prezzy/ui/components/button";
+import { Panel, PanelRow } from "@Prezzy/ui/components/card";
+import { Spinner } from "@Prezzy/ui/components/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@Prezzy/ui/components/tabs";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { AuthGuard } from "@/components/auth-guard";
-import { LogOut, Shield, User } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/shell";
-import { PasswordForm } from "@/components/settings/password-form";
-import { ProfileForm } from "@/components/settings/profile-form";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { ChangePasswordDialog } from "@/components/settings/password-form";
+import { ProfileNameRow } from "@/components/settings/profile-form";
+import { useTheme } from "@/components/theme-provider";
 import { meQueryOptions, useLogout, useMe } from "@/lib/api/auth";
 
 export const Route = createFileRoute("/settings")({
@@ -16,63 +22,121 @@ function SettingsRoute() {
   return (
     <AuthGuard
       authenticated={<SettingsPage />}
-      unauthenticated={<RedirectToHome />}
+      unauthenticated={<RedirectToLogin />}
       loading={
         <div className="flex h-full items-center justify-center">
-          <div className="size-5 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+          <Spinner />
         </div>
       }
     />
   );
 }
 
-function RedirectToHome() {
+function RedirectToLogin() {
   const navigate = useNavigate();
   navigate({ to: "/login" });
   return null;
+}
+
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-4 border-t border-hairline py-8 first:border-t-0 first:pt-0 md:grid-cols-[240px_1fr] md:gap-10">
+      <div>
+        <h2 className="text-base font-semibold text-fg-strong">{title}</h2>
+        <p className="mt-1 text-sm text-fg-subtle">{description}</p>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+function ThemeSwitch() {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return (
+    <Tabs value={mounted ? (theme ?? "light") : "light"} onValueChange={(v) => setTheme(v as string)}>
+      <TabsList>
+        <TabsTrigger value="light">
+          <SunIcon />
+          Light
+        </TabsTrigger>
+        <TabsTrigger value="dark">
+          <MoonIcon />
+          Dark
+        </TabsTrigger>
+        <TabsTrigger value="system">
+          <MonitorIcon />
+          System
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
 }
 
 function SettingsPage() {
   const { data: user } = useMe();
   const logout = useLogout();
 
-  if (user === undefined) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <div className="size-5 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
-      </div>
-    );
-  }
-
   return (
     <DashboardShell activePage="settings">
-      <h1 className="font-display text-5xl font-extrabold tracking-tight text-foreground">
-        Settings<span className="text-primary">.</span>
-      </h1>
+      <div className="flex max-w-4xl flex-col gap-10">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight text-fg-strong">Settings</h1>
+          <p className="mt-1 text-sm text-fg-subtle">Manage your account and how Prezzy looks for you.</p>
+        </div>
 
-      <div className="mt-10 max-w-2xl space-y-8">
-        <SettingsSection icon={<User className="size-4" />} title="Profile">
-          <ProfileForm name={user?.name ?? ""} email={user?.email ?? ""} />
-        </SettingsSection>
+        <div className="flex flex-col">
+          <Section title="Profile" description="How you appear to collaborators and your audience.">
+            {user && (
+              <Panel>
+                <div className="flex items-center gap-3 px-4 py-4">
+                  <Avatar name={user.name} size="lg" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-fg">{user.name}</p>
+                    <p className="truncate text-xs text-fg-subtle">{user.email}</p>
+                  </div>
+                </div>
+                <ProfileNameRow name={user.name} />
+              </Panel>
+            )}
+          </Section>
 
-        <SettingsSection icon={<Shield className="size-4" />} title="Security">
-          <PasswordForm />
-        </SettingsSection>
+          <Section title="Appearance" description="Choose a theme for the dashboard and editor.">
+            <Panel>
+              <PanelRow label="Theme">
+                <ThemeSwitch />
+              </PanelRow>
+            </Panel>
+          </Section>
 
-        <SettingsSection icon={<LogOut className="size-4" />} title="Account">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-sans text-sm font-medium text-foreground">Sign out</p>
-              <p className="mt-0.5 font-sans text-[11px] text-muted-foreground">Sign out of your account on this device</p>
-            </div>
-            <button
-              onClick={() => logout()}
-              className="rounded-lg px-4 py-2 font-sans text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
-            >
-              Sign Out
-            </button>
-          </div>
-        </SettingsSection>
+          <Section title="Security" description="Keep your account protected.">
+            <Panel>
+              <PanelRow label="Password" hint="Change the password you use to sign in">
+                <ChangePasswordDialog />
+              </PanelRow>
+            </Panel>
+          </Section>
+
+          <Section title="Session" description="You are signed in on this device.">
+            <Panel>
+              <PanelRow label="Sign out" hint="End your session on this device">
+                <Button variant="secondary" size="sm" onClick={() => logout()}>
+                  <LogOutIcon />
+                  Sign out
+                </Button>
+              </PanelRow>
+            </Panel>
+          </Section>
+        </div>
       </div>
     </DashboardShell>
   );
