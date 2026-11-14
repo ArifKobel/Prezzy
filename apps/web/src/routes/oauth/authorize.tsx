@@ -1,4 +1,5 @@
 import { env } from "@Prezzy/env/web";
+import { Button } from "@Prezzy/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { OAuthInteraction } from "@/lib/api/oauth";
@@ -37,39 +38,37 @@ function OAuthAuthorizePage() {
   const permissions = interaction.scopes.filter((scope) => scope.startsWith("presentations:"));
 
   return (
-    <main className="flex min-h-full items-center justify-center bg-surface px-6 py-12">
-      <section className="w-full max-w-lg border border-outline-variant/20 bg-surface-container-lowest p-8 shadow-xl">
-        <Link to="/" className="font-display text-lg font-extrabold tracking-tight text-foreground">
-          Prezzy<span className="text-primary">.</span>
+    <main className="flex min-h-full items-center justify-center bg-canvas px-6 py-12 text-fg">
+      <section className="w-full max-w-md rounded-xl border border-hairline bg-surface p-8 shadow-md">
+        <Link to="/" className="text-md font-bold tracking-tight text-fg-strong">
+          prezzy
         </Link>
-        <p className="mt-8 font-sans text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-          MCP authorization
-        </p>
-        <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-foreground">
+        <p className="mt-8 text-xs font-medium text-fg-subtle">MCP authorization</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-fg-strong">
           Allow {interaction.client.name} to use Prezzy?
         </h1>
-        <p className="mt-3 font-sans text-sm leading-6 text-muted-foreground">
+        <p className="mt-3 text-sm leading-6 text-fg-subtle">
           Signed in as {interaction.user?.email}. The client will be able to act on your presentations through MCP.
         </p>
-        <div className="mt-8 border-y border-outline-variant/20 py-5">
+        <div className="mt-6 flex flex-col gap-2 border-y border-hairline py-4">
           {permissions.map((scope) => (
-            <p key={scope} className="font-sans text-sm text-foreground">
+            <p key={scope} className="text-sm text-fg">
               {scope === "presentations:write" ? "View and edit presentations" : "View presentations"}
             </p>
           ))}
         </div>
-        <div className="mt-8 flex gap-3">
+        <div className="mt-6 flex gap-2">
           <form method="post" action={action} className="flex-1">
             <input type="hidden" name="decision" value="deny" />
-            <button type="submit" className="w-full border border-outline-variant/30 px-4 py-3 font-sans text-xs font-bold text-foreground">
+            <Button type="submit" variant="secondary" className="w-full">
               Deny
-            </button>
+            </Button>
           </form>
           <form method="post" action={action} className="flex-1">
             <input type="hidden" name="decision" value="approve" />
-            <button type="submit" className="w-full bg-primary px-4 py-3 font-sans text-xs font-bold text-primary-foreground">
+            <Button type="submit" variant="primary" className="w-full">
               Allow
-            </button>
+            </Button>
           </form>
         </div>
       </section>
@@ -79,8 +78,8 @@ function OAuthAuthorizePage() {
 
 function OAuthMessage({ title }: { title: string }) {
   return (
-    <main className="flex min-h-full items-center justify-center bg-surface px-6">
-      <p className="font-display text-xl font-bold text-foreground">{title}</p>
+    <main className="flex min-h-full items-center justify-center bg-canvas px-6">
+      <p className="text-sm text-fg-subtle">{title}</p>
     </main>
   );
 }

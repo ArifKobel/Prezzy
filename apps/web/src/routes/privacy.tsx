@@ -50,7 +50,7 @@ function PrivacyPage() {
           Google LLC is certified under the EU-US Data Privacy Framework. Details are in{" "}
           <a
             href="https://policies.google.com/privacy"
-            className="text-primary hover:underline"
+            className="font-medium text-fg-strong underline-offset-4 hover:underline"
             target="_blank"
             rel="noreferrer"
           >
@@ -110,7 +110,7 @@ function PrivacyPage() {
           have it deleted (Art. 17), restrict its processing (Art. 18), and receive it in a portable
           format (Art. 20).
         </p>
-        <p className="font-semibold text-foreground">
+        <p className="font-semibold text-fg-strong">
           You also have the right to object to processing based on legitimate interest (Art. 21
           GDPR).
         </p>
