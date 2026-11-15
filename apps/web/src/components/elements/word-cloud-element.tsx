@@ -1,7 +1,5 @@
-import type { ResolvedSlideTheme } from "@Prezzy/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { deriveCloudPalette, resolveElementStyle } from "@/lib/quiz-constants";
-import type { SlideElement } from "@/components/slide-canvas";
+import { deriveCloudPalette } from "@/lib/quiz-constants";
 
 const DEFAULT_CLOUD_PALETTE = ["#22574a", "#a48246", "#6d3622", "#518fb8", "#44315e", "#4e7956", "#8e5775", "#8e8780"];
 
@@ -29,7 +27,7 @@ function layoutCloud(
 ): PlacedWord[] {
   if (words.length === 0 || width === 0 || height === 0) return [];
 
-  const maxCount = words[0].count;
+  const maxCount = words[0]?.count ?? 1;
   const scale = Math.min(width, height);
   const minFont = Math.max(11, scale * 0.035);
   const maxFont = scale * 0.15;
@@ -44,7 +42,7 @@ function layoutCloud(
     const weight = maxCount > 1 ? count / maxCount : 1;
     const fontSize = minFont + weight ** 0.7 * (maxFont - minFont);
     const h = hashStr(text);
-    const color = palette[h % palette.length];
+    const color = palette[h % palette.length] ?? "#000";
     const opacity = 0.55 + weight * 0.45;
 
     const charW = fontSize * 0.6;
@@ -96,54 +94,54 @@ function layoutCloud(
   return result;
 }
 
-export function WordCloudElement({
-  el,
+const PLACEHOLDER_WORDS = [
+  { text: "ideas", count: 8 },
+  { text: "creative", count: 6 },
+  { text: "innovation", count: 5 },
+  { text: "teamwork", count: 4 },
+  { text: "growth", count: 3 },
+  { text: "design", count: 3 },
+  { text: "future", count: 2 },
+  { text: "collaborate", count: 2 },
+  { text: "inspire", count: 2 },
+  { text: "build", count: 1 },
+];
+
+export function WordCloud({
   responses,
   showPlaceholder,
-  theme,
+  accentColor,
+  emptyLabel,
 }: {
-  el: SlideElement;
   responses?: Array<{ value: string }>;
   showPlaceholder?: boolean;
-  theme?: ResolvedSlideTheme | null;
+  accentColor?: string;
+  emptyLabel?: string;
 }) {
-  const s = resolveElementStyle(el.props, theme);
-  const cloudPalette = s.accentColor ? deriveCloudPalette(s.accentColor) : DEFAULT_CLOUD_PALETTE;
+  const cloudPalette = useMemo(
+    () => (accentColor ? deriveCloudPalette(accentColor) : DEFAULT_CLOUD_PALETTE),
+    [accentColor],
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      setSize({ w: e.contentRect.width, h: e.contentRect.height });
+    const node = containerRef.current;
+    if (!node) return;
+    const ro = new ResizeObserver(([entry]) => {
+      if (entry) setSize({ w: entry.contentRect.width, h: entry.contentRect.height });
     });
-    ro.observe(el);
+    ro.observe(node);
     return () => ro.disconnect();
   }, []);
 
   const words = useMemo(() => {
     const counts = new Map<string, number>();
-    if (responses) {
-      for (const r of responses) {
-        const w = r.value.toLowerCase().trim();
-        if (w) counts.set(w, (counts.get(w) ?? 0) + 1);
-      }
+    for (const r of responses ?? []) {
+      const w = r.value.toLowerCase().trim();
+      if (w) counts.set(w, (counts.get(w) ?? 0) + 1);
     }
-    if (counts.size === 0 && showPlaceholder) {
-      return [
-        { text: "ideas", count: 8 },
-        { text: "creative", count: 6 },
-        { text: "innovation", count: 5 },
-        { text: "teamwork", count: 4 },
-        { text: "growth", count: 3 },
-        { text: "design", count: 3 },
-        { text: "future", count: 2 },
-        { text: "collaborate", count: 2 },
-        { text: "inspire", count: 2 },
-        { text: "build", count: 1 },
-      ];
-    }
+    if (counts.size === 0 && showPlaceholder) return PLACEHOLDER_WORDS;
     return [...counts.entries()]
       .map(([text, count]) => ({ text, count }))
       .sort((a, b) => b.count - a.count);
@@ -154,39 +152,29 @@ export function WordCloudElement({
     [words, size.w, size.h, cloudPalette],
   );
 
-  const hasWords = words.length > 0;
-
   return (
-    <div
-      className="flex h-full w-full flex-col overflow-hidden p-[3%]"
-      style={{ backgroundColor: s.backgroundColor, borderRadius: "var(--slide-radius)" }}
-    >
-      <div ref={containerRef} className="relative flex-1 overflow-hidden">
-        {hasWords && placedWords.length > 0 ? (
-          placedWords.map((w) => (
-            <span
-              key={w.text}
-              className="absolute whitespace-nowrap font-bold leading-none [font-family:var(--slide-font-heading)]"
-              style={{
-                left: w.x,
-                top: w.y,
-                fontSize: w.fontSize,
-                color: w.color,
-                opacity: w.opacity,
-                transform: `translate(-50%, -50%)${w.rotation ? ` rotate(${w.rotation}deg)` : ""}`,
-              }}
-            >
-              {w.text}
-            </span>
-          ))
-        ) : !hasWords ? (
-          <div className="flex h-full items-center justify-center">
-            <p className="text-[0.5em] opacity-40 [color:var(--slide-muted)]">
-              Waiting for responses...
-            </p>
-          </div>
-        ) : null}
-      </div>
+    <div ref={containerRef} className="relative h-full w-full overflow-hidden">
+      {placedWords.map((w) => (
+        <span
+          key={w.text}
+          className="absolute whitespace-nowrap font-bold leading-none [font-family:var(--slide-font-heading)]"
+          style={{
+            left: w.x,
+            top: w.y,
+            fontSize: w.fontSize,
+            color: w.color,
+            opacity: w.opacity,
+            transform: "translate(-50%, -50%)",
+          }}
+        >
+          {w.text}
+        </span>
+      ))}
+      {words.length === 0 && emptyLabel && (
+        <div className="flex h-full items-center justify-center">
+          <p className="text-[1.1em] opacity-50 [color:var(--slide-muted)]">{emptyLabel}</p>
+        </div>
+      )}
     </div>
   );
 }

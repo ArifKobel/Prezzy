@@ -18,7 +18,7 @@ export function ShapeElement({
     <div
       className="h-full w-full"
       style={{
-        backgroundColor: color ?? "var(--color-secondary-container)",
+        backgroundColor: color ?? "var(--slide-surface)",
         borderRadius: isPill
           ? "9999px"
           : borderRadius != null

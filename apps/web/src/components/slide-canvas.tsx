@@ -8,18 +8,17 @@ import type {
 import { resolveSlideTheme } from "@Prezzy/shared/theme";
 import { cn } from "@Prezzy/ui/lib/utils";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { LiveQuizElement, type QuizPhase } from "@/components/live-quiz";
 import { resolveElementStyle } from "@/lib/quiz-constants";
 import { themeColorVar } from "@/lib/theme-tokens";
 import { TextElement } from "@/components/elements/text-element";
 import { ImageElement } from "@/components/elements/image-element";
 import { ShapeElement } from "@/components/elements/shape-element";
-import { QuizElement } from "@/components/elements/quiz-element";
-import { WordCloudElement } from "@/components/elements/word-cloud-element";
+import { QuestionElement } from "@/components/elements/question-element";
+import { sourceIdOf } from "@/lib/question";
 import { LeaderboardElement } from "@/components/elements/leaderboard-element";
 import { QRCodeElement } from "@/components/elements/qr-code-element";
 
-export { QuizElement, WordCloudElement, LeaderboardElement, QRCodeElement };
+export { QuestionElement, LeaderboardElement, QRCodeElement };
 
 export const DESIGN_W = 960;
 export const DESIGN_H = 540;
@@ -121,11 +120,8 @@ interface SlideCanvasProps {
   responses?: ElementResponses;
   leaderboard?: LeaderboardEntry[];
   presentationId?: string;
-  quizPhase?: QuizPhase;
-  quizStartedAt?: number;
-  onQuizTimerEnd?: () => void;
-  onQuizQuestionEnd?: () => void;
-  participantCount?: number;
+  joinCode?: string | null;
+  openedAt?: number | null;
   theme?: PresentationTheme | null;
   slideBg?: string | null;
 }
@@ -138,11 +134,8 @@ export function SlideCanvas({
   responses,
   leaderboard,
   presentationId,
-  quizPhase,
-  quizStartedAt,
-  onQuizTimerEnd,
-  onQuizQuestionEnd,
-  participantCount,
+  joinCode,
+  openedAt,
   theme,
   slideBg,
 }: SlideCanvasProps) {
@@ -224,28 +217,15 @@ export function SlideCanvas({
               />
             )}
 
-            {el.type === "quiz" && presentationId && quizPhase && (
-              <LiveQuizElement
-                elementId={el.id}
-                question={el.props?.question || "Your question here"}
-                options={el.props?.options ?? ["Option A", "Option B"]}
-                correctOption={el.props?.correctOption}
-                timerSeconds={el.props?.timerSeconds ?? 20}
-                timeScoring={el.props?.timeScoring ?? true}
-                phase={quizPhase}
-                startedAt={quizStartedAt ?? 0}
-                participantCount={participantCount}
-                onTimerEnd={onQuizTimerEnd}
-                onQuestionEnd={onQuizQuestionEnd}
-                style={resolveElementStyle(el.props, resolved)}
+            {(el.type === "quiz" || el.type === "wordcloud") && (
+              <QuestionElement
+                el={el}
+                theme={resolved}
+                responses={responses?.[sourceIdOf(el)]}
+                showPlaceholder={showPlaceholders}
+                joinCode={joinCode}
+                openedAt={openedAt}
               />
-            )}
-            {el.type === "quiz" && !presentationId && (
-              <QuizElement el={el} theme={resolved} />
-            )}
-
-            {el.type === "wordcloud" && (
-              <WordCloudElement el={el} responses={responses?.[el.id]} showPlaceholder={showPlaceholders} theme={resolved} />
             )}
 
             {el.type === "leaderboard" && (

@@ -3,7 +3,6 @@ import { themeColorValue } from "@/lib/theme-tokens";
 
 export const QUIZ_OPTION_LABELS = ["A", "B", "C", "D", "E", "F"];
 
-
 function hexToHsl(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
   const r = parseInt(h.substring(0, 2), 16) / 255;
@@ -46,29 +45,11 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
-export function darken(hex: string, amount: number): string {
-  const [h, s, l] = hexToHsl(hex);
-  return hslToHex(h, s, Math.max(0, l - amount));
-}
-
-export function lighten(hex: string, amount: number): string {
-  const [h, s, l] = hexToHsl(hex);
-  return hslToHex(h, s, Math.min(100, l + amount));
-}
-
-export function contrastOn(hex: string): string {
-  const [, , l] = hexToHsl(hex);
-  return l > 62 ? "#1b1e22" : "#ffffff";
-}
-
 export function alpha(hex: string, ratio: number): string {
   const [h, s, l] = hexToHsl(hex);
   const targetL = l + (100 - l) * (1 - ratio);
   return hslToHex(h, Math.round(s * ratio), Math.round(targetL));
 }
-
-
-const DEFAULT_ACCENT = "#22574a";
 
 const DEFAULT_OPTION_HUES = [
   "#22574a",
@@ -79,10 +60,9 @@ const DEFAULT_OPTION_HUES = [
   "#4e7956",
 ];
 
-
 const OPTION_HUE_OFFSETS = [0, 140, 40, 200, 80, 270];
 
-export function deriveOptionAccents(
+function deriveOptionAccents(
   accentColor?: string,
 ): Array<{ bg: string; fg: string }> {
   if (!accentColor) {
@@ -103,58 +83,22 @@ export function deriveBarFills(accentColor?: string): string[] {
   return deriveOptionAccents(accentColor).map((a) => a.bg);
 }
 
-export function deriveOptionClasses(accentColor?: string): string[] {
-  const accents = deriveOptionAccents(accentColor);
-  return accents.map((a) => `bg-[${a.bg}] hover:bg-[${darken(a.bg, 8)}]`);
-}
-
-
-export const QUIZ_OPTION_ACCENTS = deriveOptionAccents();
-export const QUIZ_BAR_FILLS = deriveBarFills();
-export const QUIZ_OPTION_COLORS = deriveOptionClasses();
-
-
-export function timerColor(ratio: number, accentColor?: string): string {
-  const accent = accentColor || DEFAULT_ACCENT;
-  if (ratio > 0.5) return accent;
-  if (ratio > 0.2) return "#8b7355";
-  return "#fe8b70";
-}
-
-export function timerTextColor(ratio: number, accentColor?: string): string {
-  const accent = accentColor || "#231f1c";
-  if (ratio > 0.5) return accent;
-  if (ratio > 0.2) return "#8b7355";
-  return "#fe8b70";
-}
-
-
 export interface ElementStyle {
   accentColor?: string;
   backgroundColor?: string;
   textColor?: string;
 }
 
-export function getElementStyle(props?: ElementProps | null): ElementStyle {
-  return {
-    accentColor: props?.accentColor,
-    backgroundColor: props?.backgroundColor,
-    textColor: props?.textColor,
-  };
-}
-
 export function resolveElementStyle(
   props?: ElementProps | null,
   theme?: ResolvedSlideTheme | null,
 ): ElementStyle {
-  const el = getElementStyle(props);
   return {
-    accentColor: themeColorValue(el.accentColor, theme) || theme?.accent,
-    backgroundColor: themeColorValue(el.backgroundColor, theme),
-    textColor: themeColorValue(el.textColor, theme) || theme?.text,
+    accentColor: themeColorValue(props?.accentColor, theme) || theme?.accent,
+    backgroundColor: themeColorValue(props?.backgroundColor, theme),
+    textColor: themeColorValue(props?.textColor, theme) || theme?.text,
   };
 }
-
 
 export function deriveCloudPalette(accentColor?: string): string[] {
   if (!accentColor) {

@@ -32,7 +32,7 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
     label: "Section Divider",
     description: "Bold section heading",
     slots: [
-      { type: "shape", role: "background", x: 0, y: 0, width: 100, height: 100, props: { color: "var(--color-primary)", shapeType: "rectangle", opacity: 100 } },
+      { type: "shape", role: "background", x: 0, y: 0, width: 100, height: 100, props: { color: "accent", shapeType: "rectangle", opacity: 100 } },
       { type: "heading", role: "title", x: 10, y: 35, width: 80, height: 14, props: { content: '<p style="text-align: center"><strong><span style="font-size: 52px;">Section Title</span></strong></p>' } },
     ],
   },
