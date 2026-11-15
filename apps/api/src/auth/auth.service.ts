@@ -96,13 +96,20 @@ export class AuthService {
         })),
       )
       .returning({ id: slides.id, order: slides.order });
+    const ids = new Map<string, string>();
+    const rows = created.flatMap((slide) =>
+      (DEMO_SLIDES[slide.order]?.elements ?? []).map(({ key, source, ...element }) => {
+        const id = randomUUID();
+        if (key) ids.set(key, id);
+        return { id, source, element: { ...element, slideId: slide.id } };
+      }),
+    );
     await this.db.insert(slideElements).values(
-      created.flatMap((slide) =>
-        (DEMO_SLIDES[slide.order]?.elements ?? []).map((element) => ({
-          ...element,
-          slideId: slide.id,
-        })),
-      ),
+      rows.map(({ id, source, element }) => ({
+        ...element,
+        id,
+        props: source ? { ...element.props, sourceId: ids.get(source) } : element.props,
+      })),
     );
     return { user, presentationId: presentation.id };
   }
