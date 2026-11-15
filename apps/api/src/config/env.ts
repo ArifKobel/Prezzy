@@ -19,7 +19,7 @@ export const env = {
   publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${port}`,
   oauthCookieSecret: process.env.OAUTH_COOKIE_SECRET ?? required("JWT_SECRET"),
   oauthJwks: process.env.OAUTH_JWKS ? JSON.parse(process.env.OAUTH_JWKS) : undefined,
-  cookieDomain: process.env.COOKIE_DOMAIN,
+  cookieDomain: process.env.COOKIE_DOMAIN || undefined,
   googleClientId: process.env.GOOGLE_CLIENT_ID,
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
   uploadDir: resolve(process.env.UPLOAD_DIR ?? "uploads"),
