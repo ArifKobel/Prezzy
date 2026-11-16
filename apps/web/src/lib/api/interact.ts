@@ -1,5 +1,6 @@
 import type { AudienceResponse, LeaderboardEntry, Presentation, Slide } from "@Prezzy/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { env } from "@Prezzy/env/web";
 import { apiFetch } from "@/lib/api/client";
 
 export function usePresentationByJoinCode(code: string | null) {
@@ -124,3 +125,13 @@ export function useClearAllResponses() {
 }
 
 export type { Slide };
+
+export function endLiveOnUnload(presentationId: string) {
+  fetch(`${env.VITE_API_URL}/api/presentations/${presentationId}/live-slide`, {
+    method: "POST",
+    credentials: "include",
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ slideId: null }),
+  }).catch(() => {});
+}

@@ -1,18 +1,13 @@
-export function PresentEmptyState({
-  message,
-  onExit,
-}: {
-  message: string;
-  onExit: () => void;
-}) {
+export function PresentEmptyState({ message, onExit }: { message: string; onExit: () => void }) {
   return (
     <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-4 bg-black">
-      <p className="font-sans text-sm text-white/50">{message}</p>
+      <p className="text-sm text-white/55">{message}</p>
       <button
+        type="button"
         onClick={onExit}
-        className="rounded-md bg-white/10 px-4 py-2 font-sans text-sm text-white/70 transition-colors hover:bg-white/20"
+        className="h-9 rounded-lg border border-white/10 px-3.5 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
       >
-        Back to Editor
+        Back to editor
       </button>
     </div>
   );

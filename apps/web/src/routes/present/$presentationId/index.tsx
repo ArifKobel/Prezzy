@@ -1,18 +1,16 @@
 import { SlideCanvas } from "@/components/slide-canvas";
 import type { ElementResponses } from "@/components/slide-canvas";
-import type { QuizPhase } from "@/components/live-quiz";
 import { PresentControls } from "@/components/present/present-controls";
 import { PresentEmptyState } from "@/components/present/present-empty-state";
 import { PresentLoading } from "@/components/present/present-loading";
-import { PresentNavHint } from "@/components/present/present-nav-hint";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useSlideElements } from "@/lib/api/elements";
 import {
-  useClearQuiz, useLeaderboard, useParticipantCount, useResponses,
-  useSetLiveSlide, useSetQuizPhase,
+  endLiveOnUnload, useLeaderboard, useParticipantCount, useResponses, useSetLiveSlide,
 } from "@/lib/api/interact";
+import { isQuestion, sourceIdOf, STAGE_LABEL, stageOf, timerOf } from "@/lib/question";
 import { usePresentation } from "@/lib/api/presentations";
 import { useSlides } from "@/lib/api/slides";
 import { useRealtime } from "@/lib/api/socket";
@@ -23,8 +21,6 @@ export const Route = createFileRoute("/present/$presentationId/")({
     slide: (search.slide as string) || undefined,
   }),
 });
-
-const QUIZ_PHASES: QuizPhase[] = ["lobby", "question", "answering", "results"];
 
 function PresentPage() {
   const { presentationId } = Route.useParams();
@@ -38,10 +34,9 @@ function PresentPage() {
   const { data: slides } = useSlides(pid);
 
   const setLiveSlide = useSetLiveSlide();
-  const setQuizPhase = useSetQuizPhase();
-  const clearQuiz = useClearQuiz();
 
   const [slideIndex, setSlideIndex] = useState(0);
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
   const initialSlideApplied = useRef(false);
 
   useEffect(() => {
@@ -50,24 +45,21 @@ function PresentPage() {
     if (idx >= 0) setSlideIndex(idx);
     initialSlideApplied.current = true;
   }, [slides, initialSlideId]);
-  const [quizStep, setQuizStep] = useState<number | null>(null);
-  const [answeringStartedAt, setAnsweringStartedAt] = useState(0);
   const [showControls, setShowControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const navDirection = useRef<"forward" | "backward">("forward");
-  const quizInitForSlide = useRef<string | null>(null);
 
   const totalSlides = slides?.length ?? 0;
   const currentSlide = slides?.[slideIndex] ?? null;
 
   const { data: elements } = useSlideElements(currentSlide?.id ?? null);
 
-  const quizEl = elements?.find((el) => el.type === "quiz");
-
-  const wordcloudEl = elements?.find((el) => el.type === "wordcloud");
-  const { data: wordcloudResponses } = useResponses(wordcloudEl?.id ?? null);
+  const questionEl = elements?.find(isQuestion) ?? null;
+  const sourceId = questionEl ? sourceIdOf(questionEl) : null;
+  const stage = questionEl ? stageOf(questionEl) : null;
+  const timer = questionEl && stage === "voting" ? timerOf(questionEl) : 0;
+  const { data: questionResponses } = useResponses(sourceId);
 
   const hasLeaderboard = elements?.some((el) => el.type === "leaderboard");
   const { data: leaderboard } = useLeaderboard(hasLeaderboard ? pid : null);
@@ -75,86 +67,37 @@ function PresentPage() {
   const { data: participantCount } = useParticipantCount(pid);
 
   const responsesMap: ElementResponses | undefined =
-    wordcloudEl && wordcloudResponses
-      ? {
-          [wordcloudEl.id]: wordcloudResponses.map((r) => ({
-            value: r.value,
-            participantId: r.participantId,
-          })),
-        }
-      : undefined;
+    sourceId && questionResponses ? { [sourceId]: questionResponses } : undefined;
 
   useEffect(() => {
-    if (!elements || !currentSlide) return;
-    if (quizInitForSlide.current === currentSlide.id) return;
-
-    quizInitForSlide.current = currentSlide.id;
-    const hasQuiz = elements.some((el) => el.type === "quiz");
-    if (hasQuiz) {
-      setQuizStep(navDirection.current === "backward" ? 3 : 0);
-    } else {
-      setQuizStep(null);
-    }
-  }, [elements, currentSlide?.id]);
-
-  useEffect(() => {
-    if (!quizEl || quizStep === null) return;
-    const elementId = quizEl.id;
-    const phase = QUIZ_PHASES[quizStep];
-
-    if (phase === "lobby") {
-      clearQuiz({ presentationId: pid });
-    } else {
-      setQuizPhase({ presentationId: pid, elementId, phase });
-      if (phase === "answering") {
-        setAnsweringStartedAt(Date.now());
-      }
-    }
-  }, [quizStep, quizEl?.id, pid, setQuizPhase, clearQuiz]);
-
-  useEffect(() => {
-    if (currentSlide) {
-      setLiveSlide({ presentationId: pid, slideId: currentSlide.id });
-    }
+    if (!currentSlide) return;
+    setOpenedAt(Date.now());
+    setLiveSlide({ presentationId: pid, slideId: currentSlide.id });
   }, [currentSlide?.id, setLiveSlide, pid]);
 
   useEffect(() => {
+    const onPageHide = () => endLiveOnUnload(pid);
+    window.addEventListener("pagehide", onPageHide);
     return () => {
+      window.removeEventListener("pagehide", onPageHide);
       setLiveSlide({ presentationId: pid, slideId: null });
     };
   }, [setLiveSlide, pid]);
 
   const goNext = useCallback(() => {
-    if (quizStep !== null && quizStep < 3) {
-      setQuizStep((s) => (s ?? 0) + 1);
-    } else {
-      if (slideIndex >= totalSlides - 1) return;
-      navDirection.current = "forward";
-      quizInitForSlide.current = null;
-      setQuizStep(null);
-      setSlideIndex((i) => i + 1);
-    }
-  }, [quizStep, slideIndex, totalSlides]);
+    setSlideIndex((i) => Math.min(i + 1, Math.max(totalSlides - 1, 0)));
+  }, [totalSlides]);
 
   const goPrev = useCallback(() => {
-    if (quizStep !== null && quizStep > 0) {
-      setQuizStep((s) => (s ?? 1) - 1);
-    } else {
-      if (slideIndex <= 0) return;
-      navDirection.current = "backward";
-      quizInitForSlide.current = null;
-      setQuizStep(null);
-      setSlideIndex((i) => i - 1);
-    }
-  }, [quizStep, slideIndex]);
-
-  const onQuizQuestionEnd = useCallback(() => {
-    setQuizStep(2);
+    setSlideIndex((i) => Math.max(i - 1, 0));
   }, []);
 
-  const onQuizTimerEnd = useCallback(() => {
-    setQuizStep(3);
-  }, []);
+  useEffect(() => {
+    if (timer <= 0 || !openedAt || slideIndex >= totalSlides - 1) return;
+    const wait = openedAt + timer * 1000 - Date.now();
+    const id = setTimeout(goNext, Math.max(0, wait));
+    return () => clearTimeout(id);
+  }, [timer, openedAt, slideIndex, totalSlides, goNext]);
 
   const exitPresent = useCallback(() => {
     if (document.fullscreenElement) {
@@ -250,17 +193,11 @@ function PresentPage() {
     );
   }
 
-  const currentQuizPhase: QuizPhase | undefined =
-    quizStep !== null ? QUIZ_PHASES[quizStep] : undefined;
-
-  const isOnQuiz = quizStep !== null;
-  const quizStepLabel = isOnQuiz
-    ? ["Lobby", "Question", "Answering", "Results"][quizStep!]
+  const isFirst = slideIndex === 0;
+  const isLast = slideIndex === totalSlides - 1;
+  const stageLabel = stage
+    ? `${STAGE_LABEL[stage]}${questionResponses ? `, ${questionResponses.length} ${questionResponses.length === 1 ? "answer" : "answers"}` : ""}`
     : null;
-
-  const isFirst = slideIndex === 0 && (quizStep === null || quizStep === 0);
-  const isLast =
-    slideIndex === totalSlides - 1 && (quizStep === null || quizStep === 3);
 
   return (
     <div
@@ -275,11 +212,8 @@ function PresentPage() {
         responses={responsesMap}
         leaderboard={leaderboard}
         presentationId={pid}
-        quizPhase={currentQuizPhase}
-        quizStartedAt={answeringStartedAt}
-        onQuizTimerEnd={onQuizTimerEnd}
-        onQuizQuestionEnd={onQuizQuestionEnd}
-        participantCount={participantCount ?? 0}
+        joinCode={presentation?.joinCode}
+        openedAt={openedAt}
         theme={presentation?.theme}
         slideBg={currentSlide?.bg}
       />
@@ -288,7 +222,9 @@ function PresentPage() {
         visible={showControls}
         slideIndex={slideIndex}
         totalSlides={totalSlides}
-        quizStepLabel={quizStepLabel}
+        stageLabel={stageLabel}
+        joinCode={presentation?.joinCode ?? null}
+        participantCount={participantCount ?? 0}
         isFirst={isFirst}
         isLast={isLast}
         isFullscreen={isFullscreen}
@@ -297,8 +233,6 @@ function PresentPage() {
         onNext={goNext}
         onToggleFullscreen={toggleFullscreen}
       />
-
-      <PresentNavHint visible={showControls && !isFirst} />
     </div>
   );
 }
