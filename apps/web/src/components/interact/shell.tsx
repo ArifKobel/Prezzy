@@ -10,28 +10,25 @@ export function Shell({
   onChangeName?: () => void;
 }) {
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <span className="shrink-0 font-display text-sm font-extrabold tracking-tight">
-          Prezzy<span className="text-primary">.</span>
-        </span>
-        <div className="flex min-w-0 items-center gap-2">
-          {title && (
-            <span className="truncate font-sans text-xs text-muted-foreground">{title}</span>
-          )}
+    <div className="flex min-h-svh flex-col bg-canvas text-fg">
+      <header className="flex h-14 items-center justify-between gap-4 px-5">
+        <span className="shrink-0 font-bold tracking-tight text-fg-strong">prezzy</span>
+        <div className="flex min-w-0 items-center gap-3 text-sm">
+          {title && <span className="truncate text-fg-subtle">{title}</span>}
           {name && (
             <button
+              type="button"
               onClick={onChangeName}
               title="Change name"
-              className="shrink-0 bg-secondary-container px-2.5 py-1 font-sans text-[11px] font-bold text-foreground transition-colors hover:bg-surface-container-high"
+              className="shrink-0 rounded-md px-2 py-1 font-medium text-fg-strong transition-colors hover:bg-tint"
             >
               {name}
             </button>
           )}
         </div>
       </header>
-      <main className="flex w-full flex-1 flex-col items-center px-4 py-4">
-        <div className="flex w-full max-w-sm flex-1 flex-col gap-4 [&>:only-child]:my-auto">{children}</div>
+      <main className="flex flex-1 flex-col px-5 pt-4 pb-8">
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 [&>:only-child]:my-auto">{children}</div>
       </main>
     </div>
   );

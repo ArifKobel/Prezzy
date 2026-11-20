@@ -1,17 +1,12 @@
+import { buttonVariants } from "@Prezzy/ui/components/button";
+import { Heading } from "@/components/interact/heading";
+
 export function SessionNotFound() {
   return (
-    <div className="flex flex-col items-center gap-4 text-center">
-      <p className="font-display text-xl font-extrabold tracking-tight text-foreground">
-        Session not found<span className="text-primary">.</span>
-      </p>
-      <p className="font-sans text-sm text-muted-foreground">
-        Check the code and try again.
-      </p>
-      <a
-        href="/interact"
-        className="mt-1 bg-primary px-6 py-2.5 font-sans text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-dim"
-      >
-        Try another code
+    <div className="flex flex-col gap-6">
+      <Heading title="Session not found" body="Check the code on the main screen and try again." />
+      <a href="/interact" className={buttonVariants({ variant: "secondary", size: "lg", className: "w-full" })}>
+        Enter another code
       </a>
     </div>
   );

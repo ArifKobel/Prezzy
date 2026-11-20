@@ -1,209 +1,127 @@
-import type { SlideElement } from "@Prezzy/shared";
-import { Check, Loader2, X } from "lucide-react";
+import type { QuestionStage, SlideElement } from "@Prezzy/shared";
+import { cn } from "@Prezzy/ui/lib/utils";
+import { CheckIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useResponses } from "@/lib/api/interact";
 import { useInteractSession } from "@/components/interact/session-context";
-import {
-  QUIZ_OPTION_LABELS,
-  deriveOptionAccents,
-  timerColor,
-} from "@/lib/quiz-constants";
+import { useResponses } from "@/lib/api/interact";
+import { sourceIdOf, timerOf } from "@/lib/question";
+import { QUIZ_OPTION_LABELS } from "@/lib/quiz-constants";
 
-const KRAN = "#c8401f";
-const OPTION_ACCENTS = deriveOptionAccents(KRAN);
-const CORRECT = OPTION_ACCENTS[1]?.bg ?? "#4e8f6f";
-
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="font-sans text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
-      {children}
-    </p>
-  );
-}
-
-export function QuizInteraction({ element }: { element: SlideElement }) {
-  const { participantId, quizState, submit } = useInteractSession();
+export function QuizInteraction({ element, stage }: { element: SlideElement; stage: QuestionStage }) {
+  const { participantId, liveSince, submit } = useInteractSession();
 
   const question = element.props?.question || "Question";
   const options: string[] = element.props?.options ?? [];
   const correctOption: number | undefined = element.props?.correctOption;
-  const timerSeconds: number = element.props?.timerSeconds ?? 20;
+  const timerSeconds = timerOf(element);
+  const sourceId = sourceIdOf(element);
 
-  const phase = quizState?.elementId === element.id ? quizState.phase : null;
-  const startedAt = quizState?.startedAt ?? 0;
-
-  const { data: responses } = useResponses(element.id);
+  const { data: responses } = useResponses(sourceId);
   const myResponse = responses?.find((r) => r.participantId === participantId);
 
   const [voted, setVoted] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState<string | null>(null);
   const [error, setError] = useState(false);
-  const [remaining, setRemaining] = useState(timerSeconds);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     if (myResponse && !voted) setVoted(myResponse.value);
   }, [myResponse, voted]);
 
+  const timed = stage === "voting" && timerSeconds > 0 && !!liveSince;
   useEffect(() => {
-    if (phase === "question" || phase === null) {
-      setVoted(null);
-      setError(false);
-    }
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase !== "answering" || startedAt <= 0) return;
-    const interval = setInterval(() => {
-      const elapsed = (Date.now() - startedAt) / 1000;
-      setRemaining(Math.max(0, timerSeconds - elapsed));
-    }, 250);
+    if (!timed) return;
+    const interval = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(interval);
-  }, [phase, startedAt, timerSeconds]);
+  }, [timed]);
 
-  const canAnswer = phase === "answering" && !voted && remaining > 0;
-  const isResults = phase === "results";
+  const remaining = timed && liveSince ? Math.max(0, timerSeconds - (now - liveSince) / 1000) : null;
+  const canAnswer = stage === "voting" && !voted && (remaining === null || remaining > 0);
+  const isResults = stage === "results";
   const correctAnswer = correctOption != null ? options[correctOption] : undefined;
   const isCorrect = voted != null && voted === correctAnswer;
   const revealed = isResults && correctAnswer != null;
 
   async function handleVote(option: string) {
     if (!canAnswer || submitting) return;
-    setSubmitting(true);
+    setSubmitting(option);
     setError(false);
     try {
-      await submit(element.id, option);
+      await submit(sourceId, option);
       setVoted(option);
     } catch {
       setError(true);
     } finally {
-      setSubmitting(false);
+      setSubmitting(null);
     }
   }
 
-  if (phase === null || phase === "question") {
-    return (
-      <div className="flex w-full flex-col items-center gap-3 border border-border bg-card px-5 py-8 text-center">
-        <Eyebrow>Quiz</Eyebrow>
-        <h2 className="font-display text-xl font-extrabold tracking-tight text-foreground">
-          {question}
-        </h2>
-        <p className="font-sans text-sm text-muted-foreground">
-          {phase === "question" ? "Get ready — options are coming!" : "Waiting for the presenter to start..."}
-        </p>
-        <Loader2 className="size-5 animate-spin text-primary/50" />
-      </div>
-    );
+  let status: string | null = null;
+  if (revealed && voted) {
+    status = isCorrect
+      ? `Correct${myResponse?.score != null ? `, +${myResponse.score.toLocaleString()} points` : ""}.`
+      : `Not quite. The answer was ${correctAnswer}.`;
+  } else if (revealed) {
+    status = `The answer was ${correctAnswer}.`;
+  } else if (isResults && voted) {
+    status = `You answered ${voted}.`;
+  } else if (isResults) {
+    status = "The results are on the screen.";
+  } else if (voted) {
+    status = "Answer sent. Waiting for the results.";
+  } else if (remaining === 0) {
+    status = "Time's up.";
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-4">
-      <Eyebrow>Quiz</Eyebrow>
-      <h2 className="text-balance text-center font-display text-2xl font-extrabold tracking-tight text-foreground">
-        {question}
-      </h2>
-
-      {phase === "answering" && (
-        <div className="flex w-full flex-col items-center gap-1.5">
-          <div className="h-1.5 w-full overflow-hidden bg-surface-container">
-            <div
-              className="h-full transition-all duration-200"
-              style={{
-                width: `${(remaining / timerSeconds) * 100}%`,
-                backgroundColor: timerColor(remaining / timerSeconds, KRAN),
-              }}
-            />
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold text-balance text-fg-strong">{question}</h1>
+        {remaining !== null && (
+          <div className="flex items-center gap-3">
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-tint">
+              <div
+                className="h-full rounded-full bg-fg-strong transition-[width] duration-200 ease-linear"
+                style={{ width: `${(remaining / timerSeconds) * 100}%` }}
+              />
+            </div>
+            <span className="w-6 text-right text-sm text-fg-subtle tabular-nums">{Math.ceil(remaining)}</span>
           </div>
-          <span
-            className="font-display text-3xl font-extrabold tabular-nums tracking-tight"
-            style={{ color: timerColor(remaining / timerSeconds, KRAN) }}
-          >
-            {Math.ceil(remaining)}
-          </span>
-        </div>
-      )}
+        )}
+      </div>
 
-      {voted && !isResults && (
-        <div className="flex w-full flex-col items-center gap-1.5 border border-border bg-card py-5">
-          <Check className="size-5 text-primary" />
-          <p className="font-sans text-sm font-bold text-foreground">Answer locked in!</p>
-          <p className="font-sans text-xs text-muted-foreground">Waiting for results...</p>
-        </div>
-      )}
+      <div className="flex flex-col gap-2">
+        {options.map((opt, i) => {
+          const chosen = voted === opt;
+          const right = revealed && correctOption === i;
+          const dim = (voted || revealed || !canAnswer) && !chosen && !right;
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => handleVote(opt)}
+              disabled={!canAnswer || !!submitting}
+              aria-pressed={chosen}
+              className={cn(
+                "flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left text-base text-fg-strong transition-[background-color,border-color,opacity,transform] active:scale-[0.99] disabled:active:scale-100",
+                canAnswer && "hover:border-fg-muted/70",
+                chosen && "border-fg-strong bg-tint",
+                right && "border-fg-strong bg-fg-strong text-canvas",
+                dim && "opacity-45",
+                submitting === opt && "animate-pulse",
+              )}
+            >
+              <span className={cn("w-4 text-sm text-fg-muted", right && "text-canvas/60")}>{QUIZ_OPTION_LABELS[i]}</span>
+              <span className="flex-1 font-medium">{opt}</span>
+              {right && <CheckIcon className="size-4" />}
+              {revealed && chosen && !right && <XIcon className="size-4 text-fg-subtle" />}
+            </button>
+          );
+        })}
+      </div>
 
-      {(!voted || isResults) && (
-        <div className="flex w-full flex-col gap-2.5">
-          {options.map((opt, i) => {
-            const isThisCorrect = correctOption === i;
-            const wasChosen = voted === opt;
-            const optAccent = OPTION_ACCENTS[i % OPTION_ACCENTS.length];
-
-            const faded = revealed && !isThisCorrect && !wasChosen;
-            const fill = revealed
-              ? isThisCorrect
-                ? CORRECT
-                : wasChosen
-                  ? "var(--destructive)"
-                  : "var(--surface-container)"
-              : optAccent?.bg;
-            const ink = faded ? "var(--muted-foreground)" : revealed ? "#ffffff" : optAccent?.fg;
-
-            return (
-              <button
-                key={i}
-                onClick={() => handleVote(opt)}
-                disabled={!canAnswer || submitting}
-                className={`flex w-full items-center gap-3.5 px-4 py-4 text-left shadow-[0_2px_8px_rgb(27_30_34_/_0.12)] transition-transform active:scale-[0.97] disabled:active:scale-100 ${
-                  faded ? "opacity-60 shadow-none" : ""
-                }`}
-                style={{ backgroundColor: fill, color: ink }}
-              >
-                <span
-                  className="grid size-8 shrink-0 place-items-center font-display text-sm font-extrabold"
-                  style={{ backgroundColor: faded ? "rgb(27 30 34 / 0.08)" : "rgb(255 255 255 / 0.22)" }}
-                >
-                  {QUIZ_OPTION_LABELS[i]}
-                </span>
-                <span className="flex-1 font-sans text-base font-bold">{opt}</span>
-                {revealed && isThisCorrect && <Check className="size-5" />}
-                {revealed && wasChosen && !isThisCorrect && <X className="size-5 opacity-70" />}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {error && (
-        <p className="font-sans text-xs font-bold text-destructive">
-          Couldn't send your answer — tap again.
-        </p>
-      )}
-
-      {!voted && phase === "answering" && remaining <= 0 && (
-        <div className="w-full border border-border bg-card py-4 text-center">
-          <p className="font-sans text-sm font-bold text-destructive">Time's up!</p>
-        </div>
-      )}
-
-      {revealed && voted && (
-        <div className="w-full border border-border bg-card py-5 text-center">
-          <p
-            className="font-display text-lg font-extrabold tracking-tight"
-            style={{ color: isCorrect ? CORRECT : "var(--destructive)" }}
-          >
-            {isCorrect ? "Correct!" : "Wrong!"}
-          </p>
-          {isCorrect && myResponse?.score != null && (
-            <p className="mt-1 font-sans text-sm text-muted-foreground">
-              +{myResponse.score.toLocaleString()} points
-            </p>
-          )}
-          {!isCorrect && (
-            <p className="mt-1 font-sans text-sm text-muted-foreground">
-              The correct answer was <strong className="text-foreground">{correctAnswer}</strong>
-            </p>
-          )}
-        </div>
-      )}
+      {error && <p className="text-xs font-medium text-danger-fg">Couldn't send your answer. Tap again.</p>}
+      {status && <p className="text-sm text-fg-subtle">{status}</p>}
     </div>
   );
 }

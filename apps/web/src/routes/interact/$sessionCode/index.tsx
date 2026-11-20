@@ -1,9 +1,8 @@
-import type { ElementType, SlideElement } from "@Prezzy/shared";
+import type { SlideElement } from "@Prezzy/shared";
 import { resolveSlideTheme } from "@Prezzy/shared/theme";
 import { createFileRoute } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@Prezzy/ui/components/spinner";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FollowAlong } from "@/components/interact/follow-along";
 import { JoinForm } from "@/components/interact/join-form";
 import { LeaderboardInteraction } from "@/components/interact/leaderboard-interaction";
 import { QuizInteraction } from "@/components/interact/quiz-interaction";
@@ -13,21 +12,17 @@ import { Shell } from "@/components/interact/shell";
 import { SlidePeek } from "@/components/interact/slide-peek";
 import { WaitingRoom } from "@/components/interact/waiting-room";
 import { WordCloudInteraction } from "@/components/interact/word-cloud-interaction";
+import { Heading } from "@/components/interact/heading";
+import { isQuestion, stageOf } from "@/lib/question";
 import { useSlideElements } from "@/lib/api/elements";
 import {
-  useHeartbeat, useLeaderboard, usePresentationByJoinCode, useResponses, useSubmitResponse,
+  useHeartbeat, usePresentationByJoinCode, useSubmitResponse,
 } from "@/lib/api/interact";
 import { useRealtime } from "@/lib/api/socket";
 
 export const Route = createFileRoute("/interact/$sessionCode/")({
   component: AudiencePage,
 });
-
-const INTERACTIONS: Partial<Record<ElementType, React.ComponentType<{ element: SlideElement }>>> = {
-  quiz: QuizInteraction,
-  wordcloud: WordCloudInteraction,
-  leaderboard: LeaderboardInteraction,
-};
 
 function getParticipantId(): string {
   const key = "prezzy-participant-id";
@@ -54,16 +49,25 @@ function AudiencePage() {
 
   const { data: presentation } = usePresentationByJoinCode(sessionCode);
   const liveSlideId = presentation?.liveSlideId ?? null;
-  const quizState = presentation?.quizState ?? null;
+  const liveSince = presentation?.liveSince ?? null;
 
   const { data: elements } = useSlideElements(liveSlideId);
 
   const submitResponse = useSubmitResponse();
   const heartbeat = useHeartbeat();
-  const participantId = useRef(getParticipantId());
+  const participantId = useRef("");
 
-  const [name, setName] = useState(getSavedName);
-  const [nameSubmitted, setNameSubmitted] = useState(!!getSavedName());
+  const [ready, setReady] = useState(false);
+  const [name, setName] = useState("");
+  const [nameSubmitted, setNameSubmitted] = useState(false);
+
+  useEffect(() => {
+    participantId.current = getParticipantId();
+    const saved = getSavedName();
+    setName(saved);
+    setNameSubmitted(!!saved);
+    setReady(true);
+  }, []);
 
   useEffect(() => {
     if (!presentation?.id || !nameSubmitted) return;
@@ -80,14 +84,8 @@ function AudiencePage() {
 
   const theme = useMemo(() => resolveSlideTheme(presentation?.theme), [presentation?.theme]);
 
-  const interactiveEl = elements?.find((el) => el.type in INTERACTIONS);
-  const { data: interactionResponses } = useResponses(
-    interactiveEl?.type === "wordcloud" ? interactiveEl.id : null,
-  );
-  const { data: leaderboard } = useLeaderboard(
-    interactiveEl?.type === "leaderboard" ? (presentation?.id ?? null) : null,
-  );
-
+  const questionEl = elements?.find(isQuestion) ?? null;
+  const leaderboardEl = elements?.find((el) => el.type === "leaderboard") ?? null;
   const session = useMemo(() => {
     if (!presentation) return null;
     return {
@@ -95,7 +93,7 @@ function AudiencePage() {
       theme,
       participantId: participantId.current,
       participantName: name,
-      quizState,
+      liveSince,
       submit: (elementId: string, value: string) =>
         submitResponse({
           elementId,
@@ -104,14 +102,14 @@ function AudiencePage() {
           value,
         }),
     };
-  }, [presentation, theme, name, quizState, submitResponse]);
+  }, [presentation, theme, name, liveSince, submitResponse]);
 
-  if (presentation === undefined) {
+  if (presentation === undefined || !ready) {
     return (
       <Shell>
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="size-6 animate-spin text-primary" />
-          <p className="font-sans text-sm text-muted-foreground">Connecting...</p>
+        <div className="flex items-center justify-center gap-2.5 text-sm text-fg-subtle">
+          <Spinner />
+          Connecting
         </div>
       </Shell>
     );
@@ -140,8 +138,6 @@ function AudiencePage() {
     );
   }
 
-  const Interaction = interactiveEl ? INTERACTIONS[interactiveEl.type] : null;
-
   return (
     <InteractSessionProvider value={session}>
       <Shell
@@ -151,28 +147,32 @@ function AudiencePage() {
       >
         {!liveSlideId ? (
           <WaitingRoom />
-        ) : Interaction && interactiveEl ? (
-          <>
-            <div className="pt-2">
-              <Interaction element={interactiveEl} />
-            </div>
-            <div className="mt-auto pt-4">
-              <SlidePeek
-                variant="bar"
-                elements={elements ?? []}
-                theme={presentation.theme}
-                responses={interactionResponses ? { [interactiveEl.id]: interactionResponses } : undefined}
-                leaderboard={leaderboard}
-              />
-            </div>
-          </>
+        ) : questionEl ? (
+          <QuestionView key={questionEl.id} element={questionEl} />
+        ) : leaderboardEl ? (
+          <LeaderboardInteraction element={leaderboardEl} />
         ) : (
-          <>
-            <SlidePeek elements={elements ?? []} theme={presentation.theme} />
-            <FollowAlong />
-          </>
+          <SlidePeek elements={elements ?? []} theme={presentation.theme} />
         )}
       </Shell>
     </InteractSessionProvider>
   );
+}
+
+function QuestionView({ element }: { element: SlideElement }) {
+  const stage = stageOf(element);
+  const isCloud = element.type === "wordcloud";
+  const title = (isCloud ? element.props?.prompt : element.props?.question) || "Question";
+
+  if (stage === "question") {
+    return <Heading title={title} body="Get ready. Answering opens in a moment." />;
+  }
+  if (isCloud) {
+    return stage === "voting" ? (
+      <WordCloudInteraction element={element} />
+    ) : (
+      <Heading title={title} body="The answers are on the screen." />
+    );
+  }
+  return <QuizInteraction element={element} stage={stage} />;
 }

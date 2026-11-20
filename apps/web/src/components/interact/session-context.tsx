@@ -1,4 +1,4 @@
-import type { AudienceResponse, QuizState, ResolvedSlideTheme } from "@Prezzy/shared";
+import type { AudienceResponse, ResolvedSlideTheme } from "@Prezzy/shared";
 import { createContext, useContext } from "react";
 
 export interface InteractSession {
@@ -6,7 +6,7 @@ export interface InteractSession {
   theme: ResolvedSlideTheme;
   participantId: string;
   participantName: string;
-  quizState: QuizState | null;
+  liveSince: number | null;
   submit: (elementId: string, value: string) => Promise<AudienceResponse>;
 }
 
