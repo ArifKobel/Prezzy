@@ -8,9 +8,11 @@ import {
 import { cn } from "@Prezzy/ui/lib/utils";
 import { useIsMutating } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Button } from "@Prezzy/ui/components/button";
+import { Spinner } from "@Prezzy/ui/components/spinner";
 import {
-  ExternalLink, Heading, Image, Paintbrush, Play,
-  RotateCcw, RotateCw, Square, Trash2, Type,
+  BarChart3Icon, CloudIcon, ExternalLinkIcon, HeadingIcon, ImageIcon, PaintbrushIcon, PlayIcon,
+  Redo2Icon, SquareIcon, Trash2Icon, TypeIcon, Undo2Icon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -29,6 +31,8 @@ import { RemotePresence } from "@/components/editor/remote-presence";
 import { SlideRail } from "@/components/editor/slide-rail";
 import { CanvasElement } from "@/components/editor/canvas-element";
 import { ClearResponsesButton } from "@/components/editor/clear-responses-button";
+import { FlowView } from "@/components/editor/flow-view";
+import { QuestionSettingsBar } from "@/components/editor/question-settings";
 import { EditableTitle } from "@/components/editor/editable-title";
 import { ImageUrlDialog } from "@/components/editor/image-url-dialog";
 import { LayoutPicker } from "@/components/editor/layout-picker";
@@ -48,6 +52,8 @@ import { useImageUpload } from "@/lib/editor/use-image-upload";
 import { type PresencePeer, useRemotePresence } from "@/lib/editor/use-presence";
 import { useZoomPan } from "@/lib/editor/use-zoom-pan";
 import { useMe } from "@/lib/api/auth";
+import { usePresentation } from "@/lib/api/presentations";
+import { isQuestion, sourceIdOf } from "@/lib/question";
 import { useRealtime } from "@/lib/api/socket";
 import type { Awareness } from "y-protocols/awareness";
 
@@ -78,10 +84,10 @@ function EditorShell({ pid }: { pid: string }) {
   const contextValue = useMemo(() => ({ store, interaction }), [store, interaction]);
 
   if (status === "denied") {
-    return <div className="flex h-full items-center justify-center bg-surface"><p className="font-sans text-sm text-muted-foreground">Presentation not found.</p></div>;
+    return <div className="flex h-full items-center justify-center bg-canvas"><p className="text-sm text-fg-subtle">Presentation not found.</p></div>;
   }
   if (!ready) {
-    return <div className="flex h-full items-center justify-center bg-surface"><p className="font-sans text-sm text-muted-foreground">Loading…</p></div>;
+    return <div className="flex h-full items-center justify-center gap-2.5 bg-canvas text-sm text-fg-subtle"><Spinner />Opening editor</div>;
   }
 
   return (
@@ -193,6 +199,10 @@ function EditorBody({
   const [livePropsPreview, setLivePropsPreview] = useState<{ id: string; props: ElementProps } | null>(null);
   const [showThemePanel, setShowThemePanel] = useState(false);
   const [showLayoutPicker, setShowLayoutPicker] = useState(false);
+  const [view, setView] = useState<"slides" | "flow">("slides");
+  const [barPos, setBarPos] = useState<{ left: number; top: number } | null>(null);
+  const settingsBarRef = useRef<HTMLDivElement>(null);
+  const { data: presentation } = usePresentation(pid);
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const canvasAreaRef = useRef<HTMLDivElement>(null);
@@ -294,13 +304,6 @@ function EditorBody({
     const d = ELEMENT_DEFAULTS[type];
     const props: ElementProps = {};
     if (d.content) props.content = d.content;
-    if (type === "quiz") {
-      props.question = "Your question here";
-      props.options = ["Option A", "Option B", "Option C"];
-    }
-    if (type === "wordcloud") {
-      props.prompt = "Share a word...";
-    }
     store.addElement({
       type,
       x: d.x, y: d.y, width: d.width, height: d.height,
@@ -467,6 +470,42 @@ function EditorBody({
     : undefined;
   const showRichToolbar = isEditingRichText || !!selectedTextEl;
 
+  const selectedQuestion = selectedEl && isQuestion(selectedEl) ? selectedEl : undefined;
+  const questionKey = selectedQuestion ? sourceIdOf(selectedQuestion) : null;
+  const questionSteps = useMemo(() => {
+    const stages = new Set(
+      allElements
+        .filter((el) => isQuestion(el) && el.props?.sourceId === questionKey)
+        .map((el) => el.props?.stage),
+    );
+    return { question: stages.has("question"), results: stages.has("results") };
+  }, [allElements, questionKey]);
+
+  const selectedQuestionId = selectedQuestion?.id ?? null;
+  const selectedNode = selectedQuestionId ? elementNodes.get(selectedQuestionId) : undefined;
+  const dragActive = dragPositions.size > 0;
+  useEffect(() => {
+    if (!selectedNode || dragActive || view !== "slides") { setBarPos(null); return; }
+    const area = canvasAreaRef.current;
+    if (!area) return;
+    const place = () => {
+      const a = area.getBoundingClientRect();
+      const r = selectedNode.getBoundingClientRect();
+      const barH = settingsBarRef.current?.offsetHeight ?? 40;
+      const barW = settingsBarRef.current?.offsetWidth ?? 560;
+      const below = r.bottom - a.top + 12;
+      const top = below + barH + 12 > a.height ? Math.max(12, r.top - a.top - barH - 12) : below;
+      const center = r.left - a.left + r.width / 2;
+      const left = Math.min(Math.max(center, barW / 2 + 12), a.width - barW / 2 - 12);
+      setBarPos({ left, top: Math.min(top, a.height - barH - 12) });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(selectedNode);
+    ro.observe(area);
+    return () => ro.disconnect();
+  }, [selectedNode, dragActive, view, effectiveScale, panOffset.x, panOffset.y, selectedQuestion?.x, selectedQuestion?.y, selectedQuestion?.width, selectedQuestion?.height]);
+
   const selectedTextElId = selectedTextEl?.id ?? null;
   useEffect(() => {
     setEnterEditForSelection(selectedTextElId ? () => store.startEditing(selectedTextElId) : null);
@@ -484,6 +523,7 @@ function EditorBody({
     showImageUrlDialog: (id, src) => { setShowImageUrlDialog(id); setImageUrlInput(src ?? ""); },
     handleImageUpload,
     addElement: handleAddElement,
+    addQuestion: (kind) => { setView("slides"); store.addQuestion(kind); },
     deselect: () => store.clearSelection(),
   }), [store, updateImageSrc, triggerImageUpload, setShowImageUrlDialog, setImageUrlInput, handleImageUpload, handleAddElement]);
 
@@ -494,83 +534,92 @@ function EditorBody({
   }), [activeSlideId, uploadingImageId, hasInteractiveElement]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-surface">
+    <div className="flex h-full flex-col overflow-hidden bg-canvas">
 
-      <div className="flex items-center gap-3 border-b border-border bg-surface px-3 py-1.5">
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-hairline bg-surface px-3">
         <button
+          type="button"
           onClick={() => navigate({ to: "/dashboard" })}
-          className="flex shrink-0 items-center px-1.5 py-1 font-display text-sm font-extrabold tracking-tight text-foreground transition-colors hover:bg-surface-container"
+          className="rounded-md px-1.5 py-1 text-md font-bold tracking-tight text-fg-strong transition-colors hover:bg-tint"
           title="Back to dashboard"
         >
-          Prezzy<span className="text-primary">.</span>
+          prezzy
         </button>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <EditableTitle
-            title={title}
-            onRename={(next) => store.setTitle(next)}
-          />
-          <div className="flex items-center gap-0.5 -mt-0.5">
-            <span className="rounded px-1.5 py-0.5 font-sans text-[10px] text-muted-foreground/60 transition-colors hover:bg-surface-container hover:text-muted-foreground cursor-default">
-              {slides.length} slide{slides.length !== 1 ? "s" : ""}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <PresenceAvatars peers={peers} />
-          <span className="mr-1 font-sans text-[10px] text-muted-foreground/60">
-            {status === "offline" ? "Offline" : status === "connecting" ? "Syncing…" : isMutating ? "Saving…" : "Saved"}
+        <span className="h-5 w-px bg-hairline" />
+        <div className="flex min-w-0 items-baseline gap-2">
+          <EditableTitle title={title} onRename={(next) => store.setTitle(next)} />
+          <span className="shrink-0 text-2xs text-fg-muted">
+            {status === "offline" ? "Offline" : status === "connecting" ? "Syncing" : isMutating ? "Saving" : "Saved"}
           </span>
-          <div className="flex items-center gap-0.5">
+        </div>
+
+        <div className="mx-auto flex rounded-md bg-recessed p-0.5">
+          {(["slides", "flow"] as const).map((mode) => (
             <button
-              onClick={() => store.undo()}
-              disabled={!canUndo}
-              title="Undo (⌘Z)"
-              className="flex size-7 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-container hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+              key={mode}
+              type="button"
+              onClick={() => setView(mode)}
+              className={cn(
+                "h-7 rounded-[5px] px-3 text-xs text-fg-subtle transition-colors hover:text-fg-strong",
+                view === mode && "bg-surface font-medium text-fg-strong shadow-xs",
+              )}
             >
-              <RotateCcw className="size-3.5" />
+              {mode === "slides" ? "Slides" : "Flow"}
             </button>
-            <button
-              onClick={() => store.redo()}
-              disabled={!canRedo}
-              title="Redo (⌘⇧Z)"
-              className="flex size-7 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-container hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
-            >
-              <RotateCw className="size-3.5" />
-            </button>
-          </div>
-          <div className="mx-1 h-4 w-px bg-border" />
-          <button
-            onClick={() => { setShowThemePanel((v) => !v); }}
-            className={cn(
-              "flex items-center gap-1.5 rounded-md px-3 py-1.5 font-sans text-[11px] font-medium transition-all",
-              showThemePanel
-                ? "bg-primary/10 text-primary ring-1 ring-primary/30"
-                : "text-muted-foreground hover:bg-surface-container hover:text-foreground",
-            )}
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <PresenceAvatars peers={peers} />
+          <Button variant="ghost" size="icon" className="size-8" onClick={() => store.undo()} disabled={!canUndo} title="Undo (Ctrl Z)" aria-label="Undo">
+            <Undo2Icon />
+          </Button>
+          <Button variant="ghost" size="icon" className="size-8" onClick={() => store.redo()} disabled={!canRedo} title="Redo (Ctrl Shift Z)" aria-label="Redo">
+            <Redo2Icon />
+          </Button>
+          <span className="mx-1 h-5 w-px bg-hairline" />
+          <Button
+            variant={showThemePanel ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => { setView("slides"); setShowThemePanel((v) => !v); }}
           >
-            <Paintbrush className="size-3.5" /> Theme
-          </button>
+            <PaintbrushIcon />
+            Theme
+          </Button>
           <div className="flex items-center">
-            <button
+            <Button
+              size="sm"
+              className="rounded-r-none"
               onClick={() => navigate({ to: `/present/${pid}${activeSlideId ? `?slide=${activeSlideId}` : ""}` })}
-              className="flex items-center gap-1.5 rounded-l-md bg-primary hover:bg-primary-dim px-4 py-1.5 text-xs font-medium tracking-wide text-primary-foreground transition-all hover:brightness-110 active:scale-[0.99]"
             >
-              <Play className="size-3 fill-current" />Present
-            </button>
-            <button
+              <PlayIcon className="fill-current" />
+              Present
+            </Button>
+            <Button
+              size="sm"
+              className="rounded-l-none border-l border-white/15 px-2"
               onClick={() => window.open(`/present/${pid}${activeSlideId ? `?slide=${activeSlideId}` : ""}`, "_blank")}
-              className="flex items-center self-stretch rounded-r-md border-l border-primary-foreground/20 bg-primary hover:bg-primary-dim px-2.5 text-primary-foreground transition-all hover:brightness-110 active:scale-[0.99]"
-              title="Open in new window"
+              title="Present in a new window"
+              aria-label="Present in a new window"
             >
-              <ExternalLink className="size-3" />
-            </button>
+              <ExternalLinkIcon />
+            </Button>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-1 overflow-hidden">
+      {view === "flow" && (
+        <div className="min-h-0 flex-1">
+          <FlowView
+            slides={slides}
+            elementsBySlide={elementsBySlide}
+            activeSlideId={activeSlideId}
+            theme={theme}
+            onOpen={(id) => { store.setActiveSlide(id); setView("slides"); }}
+          />
+        </div>
+      )}
+      <div className={cn("flex flex-1 overflow-hidden", view === "flow" && "hidden")}>
 
         <SlideRail
           slides={slides}
@@ -588,7 +637,7 @@ function EditorBody({
         />
         <div
           ref={canvasAreaRef}
-          className="relative flex flex-1 items-center justify-center overflow-hidden bg-surface"
+          className="relative flex flex-1 items-center justify-center overflow-hidden bg-canvas bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] [background-size:18px_18px]"
           onClick={() => {
             if (didMarqueeRef.current) { didMarqueeRef.current = false; return; }
             store.clearSelection();
@@ -600,7 +649,7 @@ function EditorBody({
         >
           {showRichToolbar && (
             <div
-              className="absolute left-1/2 top-4 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl bg-surface-container-lowest/85 px-2 py-1.5 shadow-pop ring-1 ring-outline-variant/20 backdrop-blur-xl"
+              className="absolute left-1/2 top-4 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg bg-surface px-2 py-1.5 shadow-md ring-1 ring-hairline"
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
             >
@@ -615,7 +664,7 @@ function EditorBody({
           <ContextMenu>
           <ContextMenuTrigger
             ref={canvasRef}
-            className="relative overflow-hidden rounded-sm shadow-[0_12px_40px_rgba(47,51,51,0.08)]"
+            className="relative overflow-hidden rounded-sm shadow-[0_1px_2px_rgba(0,0,0,0.06),0_12px_32px_rgba(0,0,0,0.08)] ring-1 ring-black/5"
             style={{
               display: "block", position: "absolute",
               width: DESIGN_W, height: DESIGN_H,
@@ -633,11 +682,11 @@ function EditorBody({
           >
             {!activeSlide ? (
               <div className="flex h-full items-center justify-center">
-                <p className="font-sans text-sm text-muted-foreground/40">No slide selected</p>
+                <p className="text-sm text-fg-muted">No slide selected</p>
               </div>
             ) : elements.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 select-none">
-                <p className="font-sans text-xs text-muted-foreground/30">Add elements from the panel →</p>
+                <p className="text-sm opacity-40 [color:var(--slide-muted)]">Empty slide. Add text, an image or a question from the panel.</p>
               </div>
             ) : (
               elements.map((el) => (
@@ -645,6 +694,8 @@ function EditorBody({
                   key={el.id}
                   el={livePropsPreview?.id === el.id ? { ...el, props: { ...el.props, ...livePropsPreview.props } } : el}
                   theme={resolveSlideTheme(theme, activeSlide?.bg)}
+                  joinCode={presentation?.joinCode}
+                  onQuestionChange={(patch) => store.setProps(el.id, patch)}
                   isSelected={selectedIds.has(el.id)}
                   isEditing={editingId === el.id}
                   multiSelected={selectedIds.size > 1}
@@ -677,10 +728,10 @@ function EditorBody({
             <RemotePresence peers={peers} activeSlideId={activeSlideId} elements={elements} />
 
             {snapLines.vLines.map((x) => (
-              <div key={`v${x}`} className="pointer-events-none absolute inset-y-0 z-40 w-px bg-primary/60" style={{ left: `${x}%` }} />
+              <div key={`v${x}`} className="pointer-events-none absolute inset-y-0 z-40 w-px bg-[#3b82f6]" style={{ left: `${x}%` }} />
             ))}
             {snapLines.hLines.map((y) => (
-              <div key={`h${y}`} className="pointer-events-none absolute inset-x-0 z-40 h-px bg-primary/60" style={{ top: `${y}%` }} />
+              <div key={`h${y}`} className="pointer-events-none absolute inset-x-0 z-40 h-px bg-[#3b82f6]" style={{ top: `${y}%` }} />
             ))}
             {selectedIds.size === 1 && (() => {
               const selId = [...selectedIds][0];
@@ -709,16 +760,19 @@ function EditorBody({
           </ContextMenuTrigger>
 
           <ContextMenuContent>
-            <ContextMenuItem onClick={() => handleAddElement("heading")}><Heading className="size-3.5" /> Add Heading</ContextMenuItem>
-            <ContextMenuItem onClick={() => handleAddElement("text")}><Type className="size-3.5" /> Add Text</ContextMenuItem>
-            <ContextMenuItem onClick={() => handleAddElement("image")}><Image className="size-3.5" /> Add Image</ContextMenuItem>
-            <ContextMenuItem onClick={() => handleAddElement("shape")}><Square className="size-3.5" /> Add Shape</ContextMenuItem>
+            <ContextMenuItem onClick={() => handleAddElement("heading")}><HeadingIcon className="size-3.5" /> Add heading</ContextMenuItem>
+            <ContextMenuItem onClick={() => handleAddElement("text")}><TypeIcon className="size-3.5" /> Add text</ContextMenuItem>
+            <ContextMenuItem onClick={() => handleAddElement("image")}><ImageIcon className="size-3.5" /> Add image</ContextMenuItem>
+            <ContextMenuItem onClick={() => handleAddElement("shape")}><SquareIcon className="size-3.5" /> Add shape</ContextMenuItem>
+            <ContextMenuSeparator />
+            <ContextMenuItem onClick={() => store.addQuestion("poll")}><BarChart3Icon className="size-3.5" /> Add poll</ContextMenuItem>
+            <ContextMenuItem onClick={() => store.addQuestion("wordcloud")}><CloudIcon className="size-3.5" /> Add word cloud</ContextMenuItem>
             {selectedIds.size > 0 && (
               <>
                 <ContextMenuSeparator />
                 <ContextMenuItem variant="destructive" onClick={() => deleteElements(selectedIds)}>
-                  <Trash2 className="size-3.5" /> Delete selected
-                  <ContextMenuShortcut>⌫</ContextMenuShortcut>
+                  <Trash2Icon className="size-3.5" /> Delete selected
+                  <ContextMenuShortcut>Del</ContextMenuShortcut>
                 </ContextMenuItem>
               </>
             )}
@@ -749,14 +803,31 @@ function EditorBody({
             const width  = (marqueeRect.w / 100) * cr.width;
             const height = (marqueeRect.h / 100) * cr.height;
             if (Math.abs(width) < 2 && Math.abs(height) < 2) return null;
-            return <div className="pointer-events-none absolute z-50 rounded border border-primary bg-primary/10" style={{ left, top, width: Math.abs(width), height: Math.abs(height) }} />;
+            return <div className="pointer-events-none absolute z-50 rounded border border-[#3b82f6] bg-[#3b82f6]/10" style={{ left, top, width: Math.abs(width), height: Math.abs(height) }} />;
           })()}
+
+          {selectedQuestion && questionKey && (
+            <div
+              ref={settingsBarRef}
+              className="absolute z-50 -translate-x-1/2"
+              style={{ left: barPos?.left ?? "50%", top: barPos?.top ?? 16, visibility: barPos ? undefined : "hidden" }}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <QuestionSettingsBar
+                el={selectedQuestion}
+                steps={questionSteps}
+                onChange={(props) => store.setProps(selectedQuestion.id, props)}
+                onToggleStep={(stage, enabled) => store.setQuestionStep(questionKey, stage, enabled)}
+              />
+            </div>
+          )}
 
           <ZoomControls zoom={userZoom} setZoom={setUserZoom} onReset={resetZoom} />
 
         </div>
 
-        <div className="flex w-[300px] shrink-0 flex-col overflow-hidden bg-background">
+        <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-l border-hairline bg-surface">
           <EditorActionsProvider value={editorActions}>
           <EditorStateProvider value={editorCtxState}>
           {showThemePanel ? (
@@ -769,9 +840,9 @@ function EditorBody({
             <PropertiesPanel selectedEl={selectedEl} />
           )}
 
-          <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2">
-            <span className="font-sans text-[10px] tracking-wide text-muted-foreground/60">
-              {slides.length} slide{slides.length !== 1 ? "s" : ""}
+          <div className="flex h-10 shrink-0 items-center justify-between border-t border-hairline px-3">
+            <span className="text-2xs text-fg-muted">
+              {slides.length} {slides.length === 1 ? "slide" : "slides"}
             </span>
             <ClearResponsesButton presentationId={pid} />
           </div>
