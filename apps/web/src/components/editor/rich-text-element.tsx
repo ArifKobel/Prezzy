@@ -133,7 +133,7 @@ export function RichTextElement({
         <div
           key={i}
           className="pointer-events-none absolute z-10"
-          style={{ left: r.x, top: r.y, width: r.w, height: r.h, background: "color-mix(in oklab, var(--color-primary) 22%, transparent)", borderRadius: "2px" }}
+          style={{ left: r.x, top: r.y, width: r.w, height: r.h, background: "color-mix(in oklab, #3b82f6 22%, transparent)", borderRadius: "2px" }}
         />
       ))}
       <EditorContent editor={editor} className="h-full w-full" />

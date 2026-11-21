@@ -1,5 +1,6 @@
 import type { ElementProps, ResolvedSlideTheme, SlideElement } from "@Prezzy/shared";
 import { ContextMenu, ContextMenuTrigger } from "@Prezzy/ui/components/context-menu";
+import type { ElementPatch } from "@Prezzy/editor-doc";
 import { cn } from "@Prezzy/ui/lib/utils";
 import { ImagePlus, Link, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
@@ -7,7 +8,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { ImageElement } from "@/components/elements/image-element";
 import { ShapeElement } from "@/components/elements/shape-element";
 import { TextElement } from "@/components/elements/text-element";
-import { QuizElement, WordCloudElement, LeaderboardElement, QRCodeElement, interactiveFontSize } from "@/components/slide-canvas";
+import { QuestionElement, LeaderboardElement, QRCodeElement, interactiveFontSize } from "@/components/slide-canvas";
+import { isQuestion } from "@/lib/question";
 import { RichTextElement } from "@/components/editor/rich-text-element";
 import { ElementContextMenu } from "@/components/editor/element-context-menu";
 import { resolveElementStyle } from "@/lib/quiz-constants";
@@ -20,10 +22,12 @@ export function CanvasElement({
   registerRef, onPointerDown, onSelect, onStartEditing, onStopEditing,
   onPersistContent, setActiveEditor, onImageUpload, onTriggerImageUpload,
   onShowImageUrlDialog, onDuplicate, onDelete, onFitHeight,
-  updateProps, updateImageSrc, reorderElement, theme,
+  updateProps, updateImageSrc, reorderElement, theme, joinCode, onQuestionChange,
 }: {
   el: SlideElement;
   theme?: ResolvedSlideTheme;
+  joinCode?: string | null;
+  onQuestionChange: (patch: ElementPatch) => void;
   isSelected: boolean;
   isEditing: boolean;
   multiSelected: boolean;
@@ -105,7 +109,7 @@ export function CanvasElement({
         onContextMenu={() => onSelect(el.id)}
         onDoubleClick={(e: React.MouseEvent) => {
           e.stopPropagation();
-          if (isRichText) onStartEditing(el.id);
+          if (isRichText || isQuestion(el)) onStartEditing(el.id);
           if (el.type === "image" && !el.props?.src) onTriggerImageUpload(el.id);
         }}
         className={cn("select-none", !isEditing && "cursor-move", isEditing && "cursor-text")}
@@ -189,12 +193,14 @@ export function CanvasElement({
             />
           )}
 
-          {el.type === "quiz" && (
-            <QuizElement el={el} theme={theme} />
-          )}
-
-          {el.type === "wordcloud" && (
-            <WordCloudElement el={el} showPlaceholder theme={theme} />
+          {isQuestion(el) && (
+            <QuestionElement
+              el={el}
+              theme={theme}
+              showPlaceholder
+              joinCode={joinCode}
+              editing={isEditing ? { onChange: onQuestionChange } : undefined}
+            />
           )}
 
           {el.type === "leaderboard" && (
@@ -207,7 +213,7 @@ export function CanvasElement({
         </div>
 
         {(isSelected || isEditing) && multiSelected && (
-          <div className="pointer-events-none absolute inset-0 ring-2 ring-primary/70 ring-offset-1" />
+          <div className="pointer-events-none absolute inset-0 ring-2 ring-[#3b82f6]/70 ring-offset-1" />
         )}
       </ContextMenuTrigger>
 

@@ -1,4 +1,4 @@
-import type { ElementProps, PresentationTheme, Slide, SlideElement } from "@Prezzy/shared";
+import type { PresentationTheme, Slide, SlideElement } from "@Prezzy/shared";
 import * as Y from "yjs";
 import * as cmd from "@Prezzy/editor-doc";
 import { type DocSnapshot, LOCAL_ORIGIN, createDoc, loadDoc, snapshot } from "@Prezzy/editor-doc";
@@ -194,6 +194,21 @@ export function createEditorStore(doc: Y.Doc = createDoc()) {
       if (wasActive) this.setActiveSlide(remaining[0].id);
       else invalidate();
     },
+    addQuestion(kind: cmd.QuestionKind) {
+      const { slideIds, sourceId } = cmd.addQuestion(doc, kind, active() ?? undefined);
+      const first = slideIds[0];
+      if (first) this.setActiveSlide(first);
+      const firstElement = getState().elements.find(
+        (el) => el.slideId === first && (el.id === sourceId || el.props?.sourceId === sourceId),
+      );
+      if (firstElement) setSelection([firstElement.id]);
+      return sourceId;
+    },
+    setQuestionStep(questionKey: string, stage: "question" | "results", enabled: boolean) {
+      const slideId = cmd.setQuestionStep(doc, questionKey, stage, enabled);
+      if (enabled && slideId) this.setActiveSlide(slideId);
+      else invalidate();
+    },
     reorderSlides(ids: string[]) { cmd.reorderSlides(doc, ids); },
     setSlideTitle(slideId: string, title: string) { cmd.setSlideTitle(doc, slideId, title); },
     setSlideBg(slideId: string, bg: string | null) { cmd.setSlideBg(doc, slideId, bg); },
@@ -233,7 +248,7 @@ export function createEditorStore(doc: Y.Doc = createDoc()) {
     setGeometry(id: string, geo: { x: number; y: number; width: number; height: number }) {
       cmd.setGeometry(doc, id, geo);
     },
-    setProps(id: string, props: ElementProps) { cmd.setProps(doc, id, props); },
+    setProps(id: string, props: cmd.ElementPatch) { cmd.setProps(doc, id, props); },
     reorderElement(id: string, action: cmd.ReorderAction) { cmd.reorderElement(doc, id, action); },
 
     setTitle(title: string) { cmd.setTitle(doc, title); },
