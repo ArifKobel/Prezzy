@@ -14,8 +14,8 @@ export function MirrorSection({ el }: { el: SlideElement }) {
         <button
           onClick={() => updateProps({ id: el.id, props: { flipX: !(el.props?.flipX ?? false) } })}
           className={cn(
-            "flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-2 font-sans text-[11px] font-medium transition-all",
-            el.props?.flipX ? "bg-primary/10 text-primary ring-1 ring-primary/30" : "bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground",
+            "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
+            el.props?.flipX ? "bg-tint text-fg-strong ring-1 ring-line" : "bg-recessed text-fg-subtle hover:bg-tint hover:text-fg",
           )}
         >
           <FlipHorizontal2 className="size-3.5" /> Horizontal
@@ -23,8 +23,8 @@ export function MirrorSection({ el }: { el: SlideElement }) {
         <button
           onClick={() => updateProps({ id: el.id, props: { flipY: !(el.props?.flipY ?? false) } })}
           className={cn(
-            "flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-2 font-sans text-[11px] font-medium transition-all",
-            el.props?.flipY ? "bg-primary/10 text-primary ring-1 ring-primary/30" : "bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground",
+            "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
+            el.props?.flipY ? "bg-tint text-fg-strong ring-1 ring-line" : "bg-recessed text-fg-subtle hover:bg-tint hover:text-fg",
           )}
         >
           <FlipVertical2 className="size-3.5" /> Vertical

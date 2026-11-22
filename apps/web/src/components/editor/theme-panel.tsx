@@ -6,6 +6,7 @@ import {
 } from "@Prezzy/shared/theme";
 import { ChevronLeft as ChevronLeftIcon, Palette } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@Prezzy/ui/components/button";
 
 import { FONT_FAMILIES } from "@/lib/editor/tiptap";
 
@@ -48,17 +49,17 @@ function ThemeColorRow({ label, value, fallback, onChange }: {
         type="color"
         value={localColor}
         onChange={(e) => handleColorInput(e.target.value)}
-        className="size-7 cursor-pointer border border-border bg-transparent p-0.5"
+        className="size-7 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
       />
       <div className="flex-1">
-        <label className="font-sans text-[9px] font-medium uppercase tracking-wider text-muted-foreground/60">{label}</label>
+        <label className="text-2xs font-medium text-fg-subtle">{label}</label>
         <input
           type="text"
           value={value || ""}
           placeholder={fallback}
           onChange={(e) => onChange(e.target.value || undefined)}
           onKeyDown={(e) => e.stopPropagation()}
-          className="w-full border border-border bg-surface px-2 py-1 font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground/40 focus:border-ring"
+          className="h-7 w-full rounded-md border border-line bg-surface px-2 font-mono text-xs text-fg outline-none placeholder:text-fg-placeholder hover:border-fg-muted/70 focus:border-fg-subtle"
         />
       </div>
     </div>
@@ -71,11 +72,11 @@ function ThemeFontRow({ label, value, onChange }: {
   const allOptions = [{ label: "Default", value: "" }, ...FONT_FAMILIES];
   return (
     <div>
-      <label className="mb-1 block font-sans text-[9px] font-medium uppercase tracking-wider text-muted-foreground/60">{label}</label>
+      <label className="mb-1 block text-2xs font-medium text-fg-subtle">{label}</label>
       <select
         value={value || ""}
         onChange={(e) => onChange(e.target.value || undefined)}
-        className="w-full border border-border bg-surface px-2 py-1.5 font-sans text-[11px] text-foreground outline-none focus:border-ring"
+        className="h-8 w-full rounded-md border border-line bg-surface px-2 text-xs text-fg outline-none hover:border-fg-muted/70 focus:border-fg-subtle"
         style={{ fontFamily: value || undefined }}
       >
         {allOptions.map((f) => (
@@ -98,12 +99,12 @@ function PresetCard({ id, label, active, onSelect }: {
       className={`group flex flex-col gap-1 text-left ${active ? "" : "opacity-90 hover:opacity-100"}`}
     >
       <div
-        className={`aspect-video w-full overflow-hidden border p-2 transition-shadow ${
-          active ? "border-primary ring-1 ring-primary" : "border-border group-hover:shadow-sm"
+        className={`aspect-video w-full overflow-hidden rounded-md border p-2 transition-shadow ${
+          active ? "border-fg-strong ring-1 ring-fg-strong" : "border-hairline group-hover:shadow-sm"
         }`}
         style={{ backgroundColor: t.bg }}
       >
-        <p className="text-[11px] font-bold leading-tight" style={{ color: t.heading, fontFamily: t.fontHeading }}>
+        <p className="text-2xs font-bold leading-tight" style={{ color: t.heading, fontFamily: t.fontHeading }}>
           Aa
         </p>
         <p className="mt-0.5 text-[6px] leading-snug" style={{ color: t.muted, fontFamily: t.fontBody }}>
@@ -111,7 +112,7 @@ function PresetCard({ id, label, active, onSelect }: {
         </p>
         <div className="mt-1.5 h-1 w-6" style={{ backgroundColor: t.accent }} />
       </div>
-      <span className={`font-sans text-[10px] ${active ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+      <span className={`text-xs ${active ? "font-medium text-fg-strong" : "text-fg-subtle"}`}>
         {label}
       </span>
     </button>
@@ -137,17 +138,17 @@ export function ThemePanel({ theme, onUpdate, onClose }: {
 
   return (
     <>
-      <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
-        <button onClick={onClose} className="flex size-6 items-center justify-center text-muted-foreground transition-all hover:bg-surface-container hover:text-foreground">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-hairline px-3">
+        <Button variant="ghost" size="icon-xs" onClick={onClose} aria-label="Back">
           <ChevronLeftIcon className="size-3.5" />
-        </button>
-        <Palette className="size-3.5 text-muted-foreground" />
-        <span className="font-sans text-xs font-semibold text-foreground">Theme</span>
+        </Button>
+        <Palette className="size-3.5 text-fg-subtle" />
+        <span className="text-sm font-medium text-fg-strong">Theme</span>
       </div>
 
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
         <section>
-          <p className="mb-2.5 font-sans text-[10px] font-medium uppercase tracking-widest text-muted-foreground">Presets</p>
+          <p className="mb-2 text-xs font-medium text-fg-subtle">Presets</p>
           <div className="grid grid-cols-2 gap-2.5">
             {SLIDE_THEME_PRESETS.map((p) => (
               <PresetCard
@@ -162,7 +163,7 @@ export function ThemePanel({ theme, onUpdate, onClose }: {
         </section>
 
         <section>
-          <p className="mb-2.5 font-sans text-[10px] font-medium uppercase tracking-widest text-muted-foreground">Customize</p>
+          <p className="mb-2 text-xs font-medium text-fg-subtle">Customize</p>
           <div className="flex flex-col gap-2.5">
             <ThemeColorRow label="Background" value={tokens.bg} fallback={resolved.bg} onChange={(v) => setToken("bg", v)} />
             <ThemeColorRow label="Text" value={tokens.text} fallback={resolved.text} onChange={(v) => setToken("text", v)} />
@@ -172,17 +173,17 @@ export function ThemePanel({ theme, onUpdate, onClose }: {
         </section>
 
         <section>
-          <p className="mb-2.5 font-sans text-[10px] font-medium uppercase tracking-widest text-muted-foreground">Typography</p>
+          <p className="mb-2 text-xs font-medium text-fg-subtle">Typography</p>
           <div className="flex flex-col gap-2.5">
-            <ThemeFontRow label="Heading Font" value={tokens.fontHeading} onChange={(v) => setToken("fontHeading", v)} />
-            <ThemeFontRow label="Body Font" value={tokens.fontBody} onChange={(v) => setToken("fontBody", v)} />
+            <ThemeFontRow label="Heading font" value={tokens.fontHeading} onChange={(v) => setToken("fontHeading", v)} />
+            <ThemeFontRow label="Body font" value={tokens.fontBody} onChange={(v) => setToken("fontBody", v)} />
           </div>
         </section>
 
         {hasCustomizations && (
           <button
             onClick={() => onUpdate({ base: theme?.base ?? "clean", overrides: null, ...LEGACY_NULLS })}
-            className="self-start font-sans text-[10px] font-medium text-muted-foreground hover:text-foreground"
+            className="self-start text-xs font-medium text-fg-subtle transition-colors hover:text-fg"
           >
             Reset customizations
           </button>

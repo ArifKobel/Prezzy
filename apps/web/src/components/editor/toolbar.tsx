@@ -139,7 +139,7 @@ export function RichToolbar({ editor, contentHtml = "", onApplyContent }: {
         })}
         className="w-36"
         renderOption={(opt) => (
-          <span style={{ fontFamily: opt.value || "ui-sans-serif, system-ui, sans-serif" }} className="block py-1.5 text-[11px]">
+          <span style={{ fontFamily: opt.value || "ui-sans-serif, system-ui, sans-serif" }} className="block py-1.5 text-xs">
             {opt.label}
           </span>
         )}

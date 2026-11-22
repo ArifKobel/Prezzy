@@ -15,14 +15,14 @@ export function PresenceAvatars({ peers }: { peers: PresencePeer[] }) {
       {peers.slice(0, 4).map((peer) => (
         <div
           key={peer.clientId}
-          className="flex size-6 items-center justify-center rounded-full font-sans text-[9px] font-bold text-white ring-2 ring-surface"
+          className="flex size-6 items-center justify-center rounded-full text-2xs font-semibold text-white ring-2 ring-surface"
           style={{ backgroundColor: peer.color }}
         >
           {initials(peer.name)}
         </div>
       ))}
       {peers.length > 4 && (
-        <div className="flex size-6 items-center justify-center rounded-full bg-surface-container font-sans text-[9px] font-medium text-muted-foreground ring-2 ring-surface">
+        <div className="flex size-6 items-center justify-center rounded-full bg-tint-strong text-2xs font-medium text-fg-subtle ring-2 ring-surface">
           +{peers.length - 4}
         </div>
       )}

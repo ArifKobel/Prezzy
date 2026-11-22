@@ -34,16 +34,16 @@ export function ToolbarSelect({
     <div ref={ref} className={cn("relative", className)}>
       <button
         onMouseDown={(e) => { e.preventDefault(); if (open) onHoverEnd?.(); setOpen((o) => !o); }}
-        className="flex h-7 w-full items-center justify-between gap-1 rounded-md border border-border bg-surface px-2 font-sans text-[11px] text-foreground hover:bg-surface-container"
+        className="flex h-7 w-full items-center justify-between gap-1 rounded-md border border-line bg-surface px-2 text-xs text-fg transition-colors hover:border-fg-muted/70"
       >
         <span className="truncate">
           {renderLabel ? renderLabel(label, value) : label}
         </span>
-        <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+        <ChevronDown className="size-3 shrink-0 text-fg-subtle" />
       </button>
       {open && (
         <div
-          className="absolute left-0 top-full z-50 mt-1 max-h-72 min-w-full overflow-y-auto overflow-x-hidden rounded-md border border-border bg-card shadow-md"
+          className="absolute left-0 top-full z-50 mt-1 max-h-72 min-w-full overflow-y-auto overflow-x-hidden rounded-lg border border-hairline bg-elevated p-1 shadow-md"
           onMouseLeave={() => onHoverEnd?.()}
         >
           {options.map((opt) => (
@@ -52,9 +52,9 @@ export function ToolbarSelect({
               onMouseDown={(e) => { e.preventDefault(); onHoverEnd?.(); onChange(opt.value); setOpen(false); }}
               onMouseEnter={() => onHover?.(opt.value)}
               className={cn(
-                "block w-full px-3 text-left hover:bg-surface-container whitespace-nowrap",
-                opt.value === value ? "text-primary" : "text-foreground",
-                !renderOption && "py-1.5 font-sans text-[11px]",
+                "block w-full rounded-sm px-2.5 text-left hover:bg-tint whitespace-nowrap",
+                opt.value === value ? "bg-tint text-fg-strong" : "text-fg",
+                !renderOption && "py-1.5 text-xs",
               )}
             >
               {renderOption ? renderOption(opt, opt.value === value) : opt.label}

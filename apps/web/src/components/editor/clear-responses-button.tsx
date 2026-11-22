@@ -12,13 +12,13 @@ export function ClearResponsesButton({ presentationId }: { presentationId: strin
       <div className="flex items-center gap-1">
         <button
           onClick={() => { clearAll({ presentationId }); setConfirming(false); }}
-          className="rounded bg-destructive px-2 py-0.5 font-sans text-[10px] font-medium text-white"
+          className="h-6 rounded-md bg-danger px-2 text-2xs font-medium text-white transition-colors hover:bg-danger/90"
         >
           Confirm
         </button>
         <button
           onClick={() => setConfirming(false)}
-          className="rounded px-2 py-0.5 font-sans text-[10px] font-medium text-muted-foreground hover:text-foreground"
+          className="h-6 rounded-md px-2 text-2xs font-medium text-fg-subtle transition-colors hover:bg-tint hover:text-fg"
         >
           Cancel
         </button>
@@ -29,7 +29,7 @@ export function ClearResponsesButton({ presentationId }: { presentationId: strin
   return (
     <button
       onClick={() => setConfirming(true)}
-      className="flex items-center gap-1 font-sans text-[10px] tracking-wide text-muted-foreground/60 transition-colors hover:text-destructive"
+      className="flex items-center gap-1 text-2xs text-fg-muted transition-colors hover:text-danger-fg"
       title="Clear all audience responses"
     >
       <Trash2 className="size-3" />

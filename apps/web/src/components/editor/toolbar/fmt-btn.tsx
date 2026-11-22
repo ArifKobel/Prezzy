@@ -8,10 +8,10 @@ export function FmtBtn({ active, onClick, children, title }: {
       title={title}
       onMouseDown={(e) => { e.preventDefault(); onClick(); }}
       className={cn(
-        "flex size-7 items-center justify-center rounded-md text-xs transition-all",
+        "flex size-7 items-center justify-center rounded-md text-xs transition-colors",
         active
-          ? "bg-primary/10 text-primary"
-          : "text-muted-foreground hover:bg-surface-container hover:text-foreground",
+          ? "bg-tint-strong text-fg-strong"
+          : "text-fg-subtle hover:bg-tint hover:text-fg",
       )}
     >{children}</button>
   );

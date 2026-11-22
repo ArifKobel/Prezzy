@@ -52,10 +52,10 @@ function ColorField({
         type="color"
         value={HEX.test(draft) ? draft : fallback}
         onChange={(e) => pick(e.target.value)}
-        className="size-7 cursor-pointer rounded-md border border-border bg-transparent p-0.5"
+        className="size-7 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
       />
       <div className="flex-1">
-        <label className="font-sans text-[9px] font-medium uppercase tracking-wider text-muted-foreground/60">
+        <label className="text-2xs font-medium text-fg-subtle">
           {label}
         </label>
         <input
@@ -74,7 +74,7 @@ function ColorField({
             e.stopPropagation();
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className="w-full rounded-md border border-border bg-surface px-2 py-1 font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground/40 focus:border-ring"
+          className="h-7 w-full rounded-md border border-line bg-surface px-2 font-mono text-xs text-fg outline-none placeholder:text-fg-placeholder hover:border-fg-muted/70 focus:border-fg-subtle"
         />
       </div>
     </div>
@@ -123,7 +123,7 @@ export function StyleSection({ el }: { el: SlideElement }) {
             onClick={() =>
               commit(clearProps("accentColor", "backgroundColor", "textColor"))
             }
-            className="self-start font-sans text-[10px] font-medium text-muted-foreground hover:text-foreground"
+            className="self-start text-xs font-medium text-fg-subtle transition-colors hover:text-fg"
           >
             Reset to defaults
           </button>

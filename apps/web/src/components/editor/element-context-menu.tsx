@@ -58,10 +58,10 @@ export function ElementContextMenu({
         <ContextMenuSubTrigger><RotateCw className="size-3.5" /> Transform</ContextMenuSubTrigger>
         <ContextMenuSubContent>
           <ContextMenuItem onClick={() => updateProps({ id: el.id, props: { flipX: !(el.props?.flipX ?? false) } })}>
-            <FlipHorizontal2 className="size-3.5" /> Flip Horizontal
+            <FlipHorizontal2 className="size-3.5" /> Flip horizontal
           </ContextMenuItem>
           <ContextMenuItem onClick={() => updateProps({ id: el.id, props: { flipY: !(el.props?.flipY ?? false) } })}>
-            <FlipVertical2 className="size-3.5" /> Flip Vertical
+            <FlipVertical2 className="size-3.5" /> Flip vertical
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onClick={() => updateProps({ id: el.id, props: { rotation: ((el.props?.rotation ?? 0) + 90) % 360 } })}>
@@ -71,7 +71,7 @@ export function ElementContextMenu({
             <RotateCcw className="size-3.5" /> Rotate 90° CCW
           </ContextMenuItem>
           <ContextMenuItem onClick={() => updateProps({ id: el.id, props: { rotation: 0 } })}>
-            <X className="size-3.5" /> Reset Rotation
+            <X className="size-3.5" /> Reset rotation
           </ContextMenuItem>
         </ContextMenuSubContent>
       </ContextMenuSub>
@@ -79,16 +79,16 @@ export function ElementContextMenu({
         <ContextMenuSubTrigger><Layers className="size-3.5" /> Layer</ContextMenuSubTrigger>
         <ContextMenuSubContent>
           <ContextMenuItem onClick={() => reorderElement({ id: el.id, action: "front" })}>
-            <ArrowUp className="size-3.5" /> Bring to Front
+            <ArrowUp className="size-3.5" /> Bring to front
           </ContextMenuItem>
           <ContextMenuItem onClick={() => reorderElement({ id: el.id, action: "forward" })}>
-            <ArrowUp className="size-3.5 opacity-50" /> Bring Forward
+            <ArrowUp className="size-3.5 opacity-50" /> Bring forward
           </ContextMenuItem>
           <ContextMenuItem onClick={() => reorderElement({ id: el.id, action: "backward" })}>
-            <ArrowDown className="size-3.5 opacity-50" /> Send Backward
+            <ArrowDown className="size-3.5 opacity-50" /> Send backward
           </ContextMenuItem>
           <ContextMenuItem onClick={() => reorderElement({ id: el.id, action: "back" })}>
-            <ArrowDown className="size-3.5" /> Send to Back
+            <ArrowDown className="size-3.5" /> Send to back
           </ContextMenuItem>
         </ContextMenuSubContent>
       </ContextMenuSub>

@@ -27,7 +27,7 @@ export function EditableTitle({ title, onRename }: { title: string; onRename: (t
           if (e.key === "Escape") { setDraft(title); setEditing(false); }
           e.stopPropagation();
         }}
-        className="w-full rounded-sm border border-ring bg-transparent px-1 py-0.5 font-display text-sm font-semibold text-foreground outline-none"
+        className="w-full rounded-sm border border-fg-subtle bg-surface px-1 py-0.5 text-sm font-medium text-fg-strong outline-none"
       />
     );
   }
@@ -35,7 +35,7 @@ export function EditableTitle({ title, onRename }: { title: string; onRename: (t
   return (
     <button
       onClick={() => setEditing(true)}
-      className="w-fit max-w-full truncate rounded-sm px-1 py-0.5 text-left font-display text-sm font-semibold text-foreground transition-colors hover:bg-surface-container"
+      className="w-fit max-w-full truncate rounded-sm border border-transparent px-1 py-0.5 text-left text-sm font-medium text-fg-strong transition-colors hover:bg-tint"
       title="Click to rename"
     >
       {title}
