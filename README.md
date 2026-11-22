@@ -6,15 +6,17 @@ Prezzy is a web app for building and presenting interactive slide decks. Slides 
 
 ![The slide editor](.github/screenshot-editor.jpg)
 
-![Presenter mode with the audience join QR code](.github/screenshot-present.jpg)
+![Presenter mode on a voting slide with the join code and timer](.github/screenshot-present.jpg)
 
 ## Features
 
 - Slide editor with text, images, shapes, layout presets, undo/redo and per-presentation themes (colors + fonts)
 - Real-time collaboration: multiple people can edit the same deck and see each other's cursors, selections and current slide
-- Live quizzes with timers, scoring and a leaderboard
-- Word clouds built from audience answers in real time
-- Presenter mode with fullscreen slides and live response counts
+- Polls, quizzes and word clouds built as question groups: a question, voting and results slide that share one question and can each be skipped
+- Answers are edited directly on the slide, with type, right answer, timer and steps in a small bar under the question
+- A flow view that shows the whole deck left to right, with question groups collapsed into stacks and their transitions ("Click", "After 20 s")
+- Time based quiz scoring and a leaderboard
+- Presenter mode with fullscreen slides, live answer counts and automatic advance when a voting timer runs out
 - Audience join flow via QR code / join code, no account needed
 
 ## Stack
@@ -30,6 +32,12 @@ The editor does not talk to REST endpoints. Each presentation is a Yjs document:
 
 The server persists the document as an update blob and, debounced, materializes it back into ordinary `slides` and `slide_elements` rows. Presenter mode, the audience views and the dashboard read those rows over plain REST, so they stay decoupled from the CRDT. Decks that existed before a document was ever opened are hydrated from their rows on first connect.
 
+## How questions work
+
+A question is not a special slide type. The voting slide holds the source element (`quiz` or `wordcloud`), which owns the question, options, timer and all audience responses. The question and results slides hold mirror elements that point at the source through `props.sourceId` and render a different `props.stage`. Editing a shared field on any member writes it to the whole group, deleting the source promotes a mirror, and `setQuestionStep` adds or removes the question and results slides. The editor rail and the flow view derive groups from this, so no extra table or migration is needed.
+
+At presentation time each slide is one step. Opening a slide makes it live and stamps the time, the API only accepts answers for the source element while its voting slide is live and inside the timer, and scores quiz answers by how fast they arrived.
+
 The shared editor document and commands live in `packages/editor-doc`. The web editor and server-side automation use the same Yjs operations. React binds to them through the interaction state machine and selection store in `apps/web/src/lib/editor`.
 
 ## MCP
@@ -37,6 +45,8 @@ The shared editor document and commands live in `packages/editor-doc`. The web e
 The API exposes a stateless MCP 2026-07-28 Streamable HTTP endpoint at `/api/mcp`. It uses OAuth 2.1 bearer tokens and publishes RFC 9728 protected resource metadata at `/.well-known/oauth-protected-resource/api/mcp`.
 
 The `slide_preview` tool renders a slide through the real web renderer and returns a PNG to the model. Production API images must include Playwright Chromium (`pnpm exec playwright install chromium`).
+
+`question_add` creates a poll, quiz or word cloud group in one call.
 
 Prefer semantic `slide_add` layouts (`title`, `bullets`, `cards-grid`, `stats-row`, `compare-2col`, `quote`) or atomic `slide_set_content` over repeated element calls. Manual geometry is measured as percentages of the 960x540, 16:9 slide. Text supports native `fontSize`, `bold`, `align`, and `textColor` props. Element colors can reference `bg`, `surface`, `text`, `muted`, `heading`, or `accent` theme tokens.
 
@@ -69,7 +79,7 @@ apps/web              frontend (routes, editor, presenter, audience views)
 apps/api              nestjs api (rest, yjs collab gateway, drizzle schema)
 packages/shared       types shared between web and api
 packages/editor-doc   shared Yjs document and editing commands
-packages/ui           shared UI components
+packages/ui           design system: tokens, components and Storybook (`pnpm storybook`)
 packages/env          typed env handling
 packages/config       shared tsconfig
 ```
