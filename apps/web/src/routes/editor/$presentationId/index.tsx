@@ -10,8 +10,10 @@ import { useIsMutating } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Button } from "@Prezzy/ui/components/button";
 import { Spinner } from "@Prezzy/ui/components/spinner";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@Prezzy/ui/components/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@Prezzy/ui/components/dropdown-menu";
 import {
-  BarChart3Icon, CloudIcon, ExternalLinkIcon, HeadingIcon, ImageIcon, PaintbrushIcon, PlayIcon,
+  ArrowLeftIcon, BarChart3Icon, CloudIcon, EllipsisIcon, ExternalLinkIcon, HeadingIcon, ImageIcon, PaintbrushIcon, PlayIcon,
   Redo2Icon, SquareIcon, Trash2Icon, TypeIcon, Undo2Icon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,9 +30,9 @@ import { ElementMoveable } from "@/components/editor/element-moveable";
 import { PresenceAvatars } from "@/components/editor/presence-avatars";
 import { PropertiesPanel } from "@/components/editor/properties-panel";
 import { RemotePresence } from "@/components/editor/remote-presence";
-import { SlideRail } from "@/components/editor/slide-rail";
+import { SlideStrip } from "@/components/editor/slide-strip";
+import { ToolDock } from "@/components/editor/tool-dock";
 import { CanvasElement } from "@/components/editor/canvas-element";
-import { ClearResponsesButton } from "@/components/editor/clear-responses-button";
 import { FlowView } from "@/components/editor/flow-view";
 import { QuestionSettingsBar } from "@/components/editor/question-settings";
 import { EditableTitle } from "@/components/editor/editable-title";
@@ -53,6 +55,7 @@ import { type PresencePeer, useRemotePresence } from "@/lib/editor/use-presence"
 import { useZoomPan } from "@/lib/editor/use-zoom-pan";
 import { useMe } from "@/lib/api/auth";
 import { usePresentation } from "@/lib/api/presentations";
+import { useClearAllResponses } from "@/lib/api/interact";
 import { isQuestion, sourceIdOf } from "@/lib/question";
 import { useRealtime } from "@/lib/api/socket";
 import type { Awareness } from "y-protocols/awareness";
@@ -200,6 +203,8 @@ function EditorBody({
   const [showThemePanel, setShowThemePanel] = useState(false);
   const [showLayoutPicker, setShowLayoutPicker] = useState(false);
   const [view, setView] = useState<"slides" | "flow">("slides");
+  const [confirmClear, setConfirmClear] = useState(false);
+  const clearAllResponses = useClearAllResponses();
   const [barPos, setBarPos] = useState<{ left: number; top: number } | null>(null);
   const settingsBarRef = useRef<HTMLDivElement>(null);
   const { data: presentation } = usePresentation(pid);
@@ -533,83 +538,14 @@ function EditorBody({
     hasInteractiveElement,
   }), [activeSlideId, uploadingImageId, hasInteractiveElement]);
 
+  const presentHref = `/present/${pid}${activeSlideId ? `?slide=${activeSlideId}` : ""}`;
+  const showPanel = view === "slides" && (showThemePanel || !!selectedEl);
+
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-canvas">
-
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-hairline bg-surface px-3">
-        <button
-          type="button"
-          onClick={() => navigate({ to: "/dashboard" })}
-          className="rounded-md px-1.5 py-1 text-md font-bold tracking-tight text-fg-strong transition-colors hover:bg-tint"
-          title="Back to dashboard"
-        >
-          prezzy
-        </button>
-        <span className="h-5 w-px bg-hairline" />
-        <div className="flex min-w-0 items-baseline gap-2">
-          <EditableTitle title={title} onRename={(next) => store.setTitle(next)} />
-          <span className="shrink-0 text-2xs text-fg-muted">
-            {status === "offline" ? "Offline" : status === "connecting" ? "Syncing" : isMutating ? "Saving" : "Saved"}
-          </span>
-        </div>
-
-        <div className="mx-auto flex rounded-md bg-recessed p-0.5">
-          {(["slides", "flow"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setView(mode)}
-              className={cn(
-                "h-7 rounded-[5px] px-3 text-xs text-fg-subtle transition-colors hover:text-fg-strong",
-                view === mode && "bg-surface font-medium text-fg-strong shadow-xs",
-              )}
-            >
-              {mode === "slides" ? "Slides" : "Flow"}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <PresenceAvatars peers={peers} />
-          <Button variant="ghost" size="icon" className="size-8" onClick={() => store.undo()} disabled={!canUndo} title="Undo (Ctrl Z)" aria-label="Undo">
-            <Undo2Icon />
-          </Button>
-          <Button variant="ghost" size="icon" className="size-8" onClick={() => store.redo()} disabled={!canRedo} title="Redo (Ctrl Shift Z)" aria-label="Redo">
-            <Redo2Icon />
-          </Button>
-          <span className="mx-1 h-5 w-px bg-hairline" />
-          <Button
-            variant={showThemePanel ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => { setView("slides"); setShowThemePanel((v) => !v); }}
-          >
-            <PaintbrushIcon />
-            Theme
-          </Button>
-          <div className="flex items-center">
-            <Button
-              size="sm"
-              className="rounded-r-none"
-              onClick={() => navigate({ to: `/present/${pid}${activeSlideId ? `?slide=${activeSlideId}` : ""}` })}
-            >
-              <PlayIcon className="fill-current" />
-              Present
-            </Button>
-            <Button
-              size="sm"
-              className="rounded-l-none border-l border-white/15 px-2"
-              onClick={() => window.open(`/present/${pid}${activeSlideId ? `?slide=${activeSlideId}` : ""}`, "_blank")}
-              title="Present in a new window"
-              aria-label="Present in a new window"
-            >
-              <ExternalLinkIcon />
-            </Button>
-          </div>
-        </div>
-      </header>
+    <div className="relative h-full overflow-hidden bg-canvas">
 
       {view === "flow" && (
-        <div className="min-h-0 flex-1">
+        <div className="absolute inset-0">
           <FlowView
             slides={slides}
             elementsBySlide={elementsBySlide}
@@ -619,25 +555,13 @@ function EditorBody({
           />
         </div>
       )}
-      <div className={cn("flex flex-1 overflow-hidden", view === "flow" && "hidden")}>
 
-        <SlideRail
-          slides={slides}
-          activeSlideId={activeSlideId}
-          elementsBySlide={elementsBySlide}
-          peersBySlide={peersBySlide}
-          onSwitchSlide={(id) => store.setActiveSlide(id)}
-          onAddSlide={handleAddSlide}
-          onDuplicateSlide={handleDuplicateSlide}
-          onDeleteSlide={handleDeleteSlide}
-          onReorderSlides={(ids) => store.reorderSlides(ids)}
-          onSetSlideBg={(id, bg) => store.setSlideBg(id, bg)}
-          onPickLayout={() => setShowLayoutPicker(true)}
-          theme={theme}
-        />
         <div
           ref={canvasAreaRef}
-          className="relative flex flex-1 items-center justify-center overflow-hidden bg-canvas bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] [background-size:18px_18px]"
+          className={cn(
+            "absolute inset-0 overflow-hidden bg-canvas bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] [background-size:20px_20px]",
+            view === "flow" && "hidden",
+          )}
           onClick={() => {
             if (didMarqueeRef.current) { didMarqueeRef.current = false; return; }
             store.clearSelection();
@@ -649,7 +573,7 @@ function EditorBody({
         >
           {showRichToolbar && (
             <div
-              className="absolute left-1/2 top-4 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg bg-surface px-2 py-1.5 shadow-md ring-1 ring-hairline"
+              className="absolute left-1/2 top-[68px] z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-[10px] border border-hairline bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] px-2 py-1.5"
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
             >
@@ -823,34 +747,134 @@ function EditorBody({
             </div>
           )}
 
-          <ZoomControls zoom={userZoom} setZoom={setUserZoom} onReset={resetZoom} />
-
         </div>
 
-        <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-l border-hairline bg-surface">
-          <EditorActionsProvider value={editorActions}>
-          <EditorStateProvider value={editorCtxState}>
-          {showThemePanel ? (
-            <ThemePanel
-              theme={theme}
-              onUpdate={(t) => store.setTheme(t)}
-              onClose={() => setShowThemePanel(false)}
-            />
-          ) : (
-            <PropertiesPanel selectedEl={selectedEl} />
-          )}
+      <div className="absolute left-3 top-3 z-40 flex h-11 items-center gap-0.5 pl-1.5 pr-1.5 rounded-[10px] border border-hairline bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        <button
+          type="button"
+          onClick={() => navigate({ to: "/dashboard" })}
+          className="rounded-md px-1.5 py-1 text-md font-bold tracking-tight text-fg-strong transition-colors hover:bg-tint"
+          title="Back to dashboard"
+        >
+          prezzy
+        </button>
+        <span className="mx-1.5 h-[18px] w-px bg-hairline" />
+        <div className="flex min-w-0 items-baseline gap-2 pr-1">
+          <EditableTitle title={title} onRename={(next) => store.setTitle(next)} />
+          <span className="shrink-0 text-2xs text-fg-muted">
+            {status === "offline" ? "Offline" : status === "connecting" ? "Syncing" : isMutating ? "Saving" : "Saved"}
+          </span>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button variant="ghost" size="icon" className="size-[30px] text-fg-subtle" aria-label="More" />}
+          >
+            <EllipsisIcon />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-auto min-w-56 whitespace-nowrap">
+            <DropdownMenuItem onClick={() => navigate({ to: "/dashboard" })}><ArrowLeftIcon /> Back to dashboard</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => window.open(presentHref, "_blank")}><ExternalLinkIcon /> Present in a new window</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={() => setConfirmClear(true)}><Trash2Icon /> Clear audience responses</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
-          <div className="flex h-10 shrink-0 items-center justify-between border-t border-hairline px-3">
-            <span className="text-2xs text-fg-muted">
-              {slides.length} {slides.length === 1 ? "slide" : "slides"}
-            </span>
-            <ClearResponsesButton presentationId={pid} />
-          </div>
-          </EditorStateProvider>
-          </EditorActionsProvider>
+      <div className="absolute left-1/2 top-3 z-40 flex h-11 -translate-x-1/2 items-center p-1.5 rounded-[10px] border border-hairline bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        <div className="flex rounded-md bg-recessed p-0.5">
+          {(["slides", "flow"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setView(mode)}
+              className={cn(
+                "h-7 rounded-[5px] px-3 text-xs text-fg-subtle transition-colors hover:text-fg-strong",
+                view === mode && "bg-surface font-medium text-fg-strong shadow-xs",
+              )}
+            >
+              {mode === "slides" ? "Slides" : "Flow"}
+            </button>
+          ))}
         </div>
       </div>
 
+      <div className="absolute right-3 top-3 z-40 flex h-11 items-center gap-1 pl-2.5 pr-1.5 rounded-[10px] border border-hairline bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        <PresenceAvatars peers={peers} />
+        <Button variant="ghost" size="icon" className="size-8 text-fg-subtle" onClick={() => store.undo()} disabled={!canUndo} title="Undo (Ctrl Z)" aria-label="Undo">
+          <Undo2Icon />
+        </Button>
+        <Button variant="ghost" size="icon" className="size-8 text-fg-subtle" onClick={() => store.redo()} disabled={!canRedo} title="Redo (Ctrl Shift Z)" aria-label="Redo">
+          <Redo2Icon />
+        </Button>
+        <Button
+          variant={showThemePanel ? "secondary" : "ghost"}
+          size="icon"
+          className="size-8 text-fg-subtle"
+          onClick={() => { setView("slides"); setShowThemePanel((v) => !v); }}
+          title="Theme"
+          aria-label="Theme"
+        >
+          <PaintbrushIcon />
+        </Button>
+        <span className="mx-1 h-[18px] w-px bg-hairline" />
+        <Button size="sm" onClick={() => navigate({ to: presentHref })}>
+          <PlayIcon className="fill-current" />
+          Present
+        </Button>
+      </div>
+
+      {view === "slides" && (
+        <>
+          <EditorActionsProvider value={editorActions}>
+          <EditorStateProvider value={editorCtxState}>
+            <ToolDock className="absolute left-3 top-1/2 z-40 -translate-y-1/2" />
+            {showPanel && (
+              <div className="absolute bottom-[96px] right-3 top-[68px] z-40 flex w-[272px] flex-col">
+                <div className="flex max-h-full flex-col overflow-hidden rounded-[10px] border border-hairline bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                  {showThemePanel ? (
+                    <ThemePanel theme={theme} onUpdate={(t) => store.setTheme(t)} onClose={() => setShowThemePanel(false)} />
+                  ) : selectedEl ? (
+                    <PropertiesPanel selectedEl={selectedEl} />
+                  ) : null}
+                </div>
+              </div>
+            )}
+          </EditorStateProvider>
+          </EditorActionsProvider>
+
+          <div className="absolute bottom-3 left-1/2 z-40 -translate-x-1/2">
+            <SlideStrip
+              slides={slides}
+              activeSlideId={activeSlideId}
+              elementsBySlide={elementsBySlide}
+              peersBySlide={peersBySlide}
+              onSwitchSlide={(id) => store.setActiveSlide(id)}
+              onAddSlide={handleAddSlide}
+              onDuplicateSlide={handleDuplicateSlide}
+              onDeleteSlide={handleDeleteSlide}
+              onReorderSlides={(ids) => store.reorderSlides(ids)}
+              onSetSlideBg={(id, bg) => store.setSlideBg(id, bg)}
+              onPickLayout={() => setShowLayoutPicker(true)}
+              theme={theme}
+            />
+          </div>
+
+          <ZoomControls zoom={userZoom} setZoom={setUserZoom} onReset={resetZoom} />
+        </>
+      )}
+
+      <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Clear audience responses?</DialogTitle>
+            <DialogDescription>Every vote, word and quiz score in this presentation is deleted. This cannot be undone.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setConfirmClear(false)}>Cancel</Button>
+            <Button variant="danger" onClick={() => { clearAllResponses({ presentationId: pid }); setConfirmClear(false); }}>Clear responses</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -4,17 +4,18 @@ import { DESIGN_H, DESIGN_W } from "@/components/slide-canvas";
 
 export function useZoomPan(canvasAreaRef: React.RefObject<HTMLDivElement | null>) {
   const [fitScale, setFitScale] = useState(1);
-  const [userZoom, setUserZoom] = useState(0.8);
+  const [userZoom, setUserZoom] = useState(1);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const effectiveScale = fitScale * userZoom;
 
   useEffect(() => {
     const el = canvasAreaRef.current;
     if (!el) return;
-    const PAD = 64;
+    const PAD_X = 176;
+    const PAD_Y = 200;
     const ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      setFitScale(Math.min((width - PAD) / DESIGN_W, (height - PAD) / DESIGN_H));
+      setFitScale(Math.min((width - PAD_X) / DESIGN_W, (height - PAD_Y) / DESIGN_H));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -42,7 +43,7 @@ export function useZoomPan(canvasAreaRef: React.RefObject<HTMLDivElement | null>
     return () => area.removeEventListener("wheel", onWheel);
   }, []);
 
-  function resetZoom() { setUserZoom(0.8); setPanOffset({ x: 0, y: 0 }); }
+  function resetZoom() { setUserZoom(1); setPanOffset({ x: 0, y: 0 }); }
 
   return { userZoom, setUserZoom, panOffset, effectiveScale, resetZoom };
 }
