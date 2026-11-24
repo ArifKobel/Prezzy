@@ -74,6 +74,7 @@ export interface ElementProps {
   maxResponses?: number;
   sourceId?: string;
   stage?: QuestionStage;
+  inheritsFrom?: string[];
   heightFitted?: boolean;
 }
 

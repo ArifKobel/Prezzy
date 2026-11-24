@@ -86,6 +86,11 @@ export function createEditorStore(doc: Y.Doc = createDoc()) {
 
   const active = (): string | null => getState().activeSlideId;
 
+  const insertionPoint = (afterSlideId?: string): string | undefined => {
+    const anchor = afterSlideId ?? active() ?? undefined;
+    return anchor ? cmd.questionGroupEnd(doc, anchor) : undefined;
+  };
+
   const elementsOfActiveSlide = (): SlideElement[] => {
     const state = getState();
     return state.elements.filter((el) => el.slideId === state.activeSlideId);
@@ -177,7 +182,7 @@ export function createEditorStore(doc: Y.Doc = createDoc()) {
     },
 
     addSlide(afterSlideId?: string) {
-      const id = cmd.addSlide(doc, afterSlideId ?? active() ?? undefined);
+      const id = cmd.addSlide(doc, insertionPoint(afterSlideId));
       this.setActiveSlide(id);
       return id;
     },
@@ -195,7 +200,7 @@ export function createEditorStore(doc: Y.Doc = createDoc()) {
       else invalidate();
     },
     addQuestion(kind: cmd.QuestionKind) {
-      const { slideIds, sourceId } = cmd.addQuestion(doc, kind, active() ?? undefined);
+      const { slideIds, sourceId } = cmd.addQuestion(doc, kind, insertionPoint());
       const first = slideIds[0];
       if (first) this.setActiveSlide(first);
       const firstElement = getState().elements.find(
@@ -205,6 +210,12 @@ export function createEditorStore(doc: Y.Doc = createDoc()) {
       return sourceId;
     },
     setQuestionStep(questionKey: string, stage: "question" | "results", enabled: boolean) {
+      if (!enabled) {
+        const { elements } = getState();
+        const votingSlideId = elements.find((el) => el.id === questionKey)?.slideId;
+        const stepSlideId = elements.find((el) => el.props?.sourceId === questionKey && el.props.stage === stage)?.slideId;
+        if (votingSlideId && stepSlideId === active()) this.setActiveSlide(votingSlideId);
+      }
       const slideId = cmd.setQuestionStep(doc, questionKey, stage, enabled);
       if (enabled && slideId) this.setActiveSlide(slideId);
       else invalidate();

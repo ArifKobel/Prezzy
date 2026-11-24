@@ -199,3 +199,35 @@ describe("elements", () => {
     expect(store.getState().selectedIds.size).toBe(0);
   });
 });
+
+describe("question groups", () => {
+  const titles = () => store.getState().slides.map((slide) => slide.title);
+
+  it("adds a slide after the whole group when a group slide is active", () => {
+    store.setActiveSlide("s1");
+    store.addQuestion("quiz");
+    expect(titles()).toEqual(["One", "Question", "Voting", "Results", "Two"]);
+    store.addSlide();
+    expect(store.getState().slides.map((slide) => slide.id).indexOf(store.getState().activeSlideId ?? "")).toBe(4);
+  });
+
+  it("adds a question after the whole group when a group slide is active", () => {
+    store.setActiveSlide("s1");
+    store.addQuestion("wordcloud");
+    store.addQuestion("poll");
+    expect(titles()).toEqual(["One", "Voting", "Results", "Question", "Voting", "Results", "Two"]);
+  });
+
+  it("falls back to the voting slide when the active step is turned off", () => {
+    store.setActiveSlide("s1");
+    const sourceId = store.addQuestion("quiz");
+    const votingSlideId = store.getState().elements.find((el) => el.id === sourceId)?.slideId;
+    const resultsSlideId = store.getState().slides[3]?.id ?? null;
+    store.setActiveSlide(resultsSlideId);
+    store.setQuestionStep(sourceId, "results", false);
+    expect(store.getState().activeSlideId).toBe(votingSlideId);
+    store.setActiveSlide(store.getState().slides[1]?.id ?? null);
+    store.setQuestionStep(sourceId, "question", false);
+    expect(store.getState().activeSlideId).toBe(votingSlideId);
+  });
+});

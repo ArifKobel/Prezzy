@@ -124,10 +124,66 @@ export function removeSlide(doc: Y.Doc, slideId: string): void {
   });
 }
 
+function cloneSlideElements(
+  doc: Y.Doc,
+  fromSlideId: string,
+  toSlideId: string,
+  createdAt: number,
+  ids: Map<string, string> = new Map(),
+): void {
+  elementEntries(doc, fromSlideId).forEach(([elementId, element], index) => {
+    const clone = new Y.Map<unknown>();
+    for (const [key, value] of element.entries()) {
+      if (key !== "props") clone.set(key, value instanceof Y.Map ? value.clone() : value);
+    }
+    clone.set("slideId", toSlideId);
+    clone.set("zIndex", index);
+    clone.set("createdAt", createdAt + index);
+    const props = new Y.Map<unknown>();
+    const isQuestion = isQuestionType(element.get("type"));
+    const source = element.get("props") as Y.Map<unknown> | undefined;
+    for (const [key, value] of source?.entries() ?? []) {
+      if (isQuestion && key === "inheritsFrom") continue;
+      if (isQuestion && key === "sourceId") props.set(key, ids.get(value as string) ?? value);
+      else props.set(key, value instanceof Y.AbstractType ? value.clone() : value);
+    }
+    clone.set("props", props);
+    elementsOf(doc).set(ids.get(elementId) ?? newId(), clone);
+  });
+}
+
+function duplicateQuestionGroup(doc: Y.Doc, slideId: string, key: string, createdAt: number): string | null {
+  if (!elementsOf(doc).has(key)) return null;
+  const groupSlides = questionGroupSlides(doc, key);
+  const lastSlide = slidesOf(doc).get(groupSlides.at(-1) ?? "");
+  if (!lastSlide) return null;
+  const ids = new Map([[key, newId()]]);
+  const lastOrder = (lastSlide.get("order") as number) ?? 0;
+  let copyOfRequested = "";
+  groupSlides.forEach((groupSlideId, index) => {
+    const original = slidesOf(doc).get(groupSlideId);
+    const id = newId();
+    const copy = new Y.Map<unknown>();
+    copy.set("order", lastOrder + (index + 1) / (groupSlides.length + 1));
+    copy.set("title", (original?.get("title") as string | null) ?? null);
+    copy.set("bg", (original?.get("bg") as string | null) ?? null);
+    copy.set("createdAt", createdAt + index);
+    slidesOf(doc).set(id, copy);
+    cloneSlideElements(doc, groupSlideId, id, createdAt + index * 100, ids);
+    if (groupSlideId === slideId) copyOfRequested = id;
+  });
+  renumberSlides(doc);
+  return copyOfRequested;
+}
+
 export function duplicateSlide(doc: Y.Doc, slideId: string, createdAt = Date.now()): string {
   return edit(doc, () => {
     const source = slidesOf(doc).get(slideId);
     if (!source) throw new Error("slide not found");
+    const key = questionKeyOfSlide(doc, slideId);
+    const groupCopy = key ? duplicateQuestionGroup(doc, slideId, key, createdAt) : null;
+    if (groupCopy) return groupCopy;
+
     const id = newId();
     const copy = new Y.Map<unknown>();
     copy.set("order", ((source.get("order") as number) ?? 0) + 0.5);
@@ -135,18 +191,7 @@ export function duplicateSlide(doc: Y.Doc, slideId: string, createdAt = Date.now
     copy.set("title", title ? `${title} (copy)` : null);
     copy.set("createdAt", createdAt);
     slidesOf(doc).set(id, copy);
-
-    elementEntries(doc, slideId).forEach(([, element], index) => {
-      const clone = new Y.Map<unknown>();
-      for (const [key, value] of element.entries()) {
-        clone.set(key, value instanceof Y.Map ? value.clone() : value);
-      }
-      clone.set("slideId", id);
-      clone.set("zIndex", index);
-      clone.set("createdAt", createdAt + index);
-      elementsOf(doc).set(newId(), clone);
-    });
-
+    cloneSlideElements(doc, slideId, id, createdAt);
     renumberSlides(doc);
     return id;
   });
@@ -275,8 +320,27 @@ function promoteMirror(doc: Y.Doc, sourceId: string): void {
   const first = mirrors[0];
   if (!first) return;
   const [heirId, heir] = first;
-  applyPatch(heir, { sourceId: null, stage: null });
+  const inherited = ((source.get("props") as Y.Map<unknown>).get("inheritsFrom") as string[] | undefined) ?? [];
+  applyPatch(heir, { sourceId: null, stage: null, inheritsFrom: [...inherited, sourceId] });
   for (const [, mirror] of mirrors.slice(1)) applyPatch(mirror, { sourceId: heirId });
+}
+
+function questionKeyOfSlide(doc: Y.Doc, slideId: string): string | null {
+  const found = elementEntries(doc, slideId).find(([, element]) => isQuestionType(element.get("type")));
+  return found ? questionKeyOf(found[1], found[0]) : null;
+}
+
+function questionGroupSlides(doc: Y.Doc, key: string): string[] {
+  const memberSlides = new Set(questionMembers(doc, key).map(([, element]) => element.get("slideId") as string));
+  return orderedSlideEntries(doc)
+    .map(([id]) => id)
+    .filter((id) => memberSlides.has(id));
+}
+
+export function questionGroupEnd(doc: Y.Doc, slideId: string): string {
+  const key = questionKeyOfSlide(doc, slideId);
+  if (!key) return slideId;
+  return questionGroupSlides(doc, key).at(-1) ?? slideId;
 }
 
 export type ElementPatch = { [K in keyof ElementProps]?: ElementProps[K] | null };

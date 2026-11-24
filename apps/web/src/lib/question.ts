@@ -61,7 +61,7 @@ export function buildRail<S extends { id: string }>(
       if (entry.stage === "voting") last.question = question;
       return;
     }
-    items.push({ kind: "group", id: `group:${key}`, key, question, entries: [entry] });
+    items.push({ kind: "group", id: `group:${key}:${slide.id}`, key, question, entries: [entry] });
   });
   return items;
 }

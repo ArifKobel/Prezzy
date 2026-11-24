@@ -3,6 +3,8 @@ import {
   addQuestion,
   addSlide,
   createDoc,
+  duplicateSlide,
+  questionGroupEnd,
   removeElements,
   removeSlide,
   setProps,
@@ -68,6 +70,18 @@ describe("question groups", () => {
     expect(heir?.props?.stage).toBeUndefined();
     expect(elements.every((el) => el.id === heir?.id || el.props?.sourceId === heir?.id)).toBe(true);
     expect(elements.some((el) => el.id === sourceId)).toBe(false);
+    expect(heir?.props?.inheritsFrom).toEqual([sourceId]);
+  });
+
+  it("keeps the inheritance chain when an heir is removed too", () => {
+    const { doc, first } = deck();
+    const { sourceId } = addQuestion(doc, "quiz", first, 10);
+    removeElements(doc, [sourceId]);
+    const heir = snapshot(doc).elements.find((el) => el.type === "quiz" && !el.props?.sourceId);
+    if (!heir) throw new Error("heir missing");
+    removeElements(doc, [heir.id]);
+    const next = snapshot(doc).elements.find((el) => el.type === "quiz" && !el.props?.sourceId);
+    expect(next?.props?.inheritsFrom).toEqual([sourceId, heir.id]);
   });
 
   it("promotes a mirror when the source element is deleted", () => {
@@ -92,5 +106,65 @@ describe("question groups", () => {
     const mirrors = state.elements.filter((el) => el.props?.sourceId === sourceId);
     expect(mirrors.map((el) => el.props?.stage).sort()).toEqual(["question", "results"]);
     expect(mirrors.every((el) => el.props?.question === "Your question here")).toBe(true);
+  });
+
+  it("duplicates the whole group when one of its slides is duplicated", () => {
+    const { doc, first } = deck();
+    const after = addSlide(doc, first, 2);
+    const { slideIds, sourceId } = addQuestion(doc, "quiz", first, 10);
+    const copy = duplicateSlide(doc, slideIds[1] ?? "", 100);
+    const state = snapshot(doc);
+
+    expect(state.slides.map((slide) => slide.title)).toEqual([
+      "Slide 1",
+      "Question",
+      "Voting",
+      "Results",
+      "Question",
+      "Voting",
+      "Results",
+      "Slide 2",
+    ]);
+    expect(state.slides.at(-1)?.id).toBe(after);
+    expect(state.slides[5]?.id).toBe(copy);
+
+    const quizzes = state.elements.filter((el) => el.type === "quiz");
+    expect(quizzes).toHaveLength(6);
+    const sources = quizzes.filter((el) => !el.props?.sourceId);
+    expect(sources).toHaveLength(2);
+    const newSource = sources.find((el) => el.id !== sourceId);
+    expect(newSource?.slideId).toBe(copy);
+    const newMirrors = quizzes.filter((el) => el.props?.sourceId === newSource?.id);
+    expect(newMirrors.map((el) => el.props?.stage).sort()).toEqual(["question", "results"]);
+    expect(newMirrors.map((el) => el.slideId).sort()).toEqual([state.slides[4]?.id, state.slides[6]?.id].sort());
+    expect(quizzes.filter((el) => el.props?.sourceId === sourceId)).toHaveLength(2);
+  });
+
+  it("duplicates the group from a mirror slide and returns the matching copy", () => {
+    const { doc, first } = deck();
+    const { slideIds } = addQuestion(doc, "wordcloud", first, 10);
+    const copy = duplicateSlide(doc, slideIds[1] ?? "", 100);
+    const state = snapshot(doc);
+    expect(state.slides.map((slide) => slide.title)).toEqual(["Slide 1", "Voting", "Results", "Voting", "Results"]);
+    expect(state.slides[4]?.id).toBe(copy);
+    expect(state.elements.filter((el) => el.type === "wordcloud" && !el.props?.sourceId)).toHaveLength(2);
+  });
+
+  it("does not carry the inheritance chain into a duplicated group", () => {
+    const { doc, first } = deck();
+    const { sourceId } = addQuestion(doc, "quiz", first, 10);
+    removeElements(doc, [sourceId]);
+    const heir = snapshot(doc).elements.find((el) => el.type === "quiz" && !el.props?.sourceId);
+    duplicateSlide(doc, heir?.slideId ?? "", 100);
+    const sources = snapshot(doc).elements.filter((el) => el.type === "quiz" && !el.props?.sourceId);
+    expect(sources).toHaveLength(2);
+    expect(sources.filter((el) => el.props?.inheritsFrom)).toHaveLength(1);
+  });
+
+  it("finds the last slide of a question group", () => {
+    const { doc, first } = deck();
+    const { slideIds } = addQuestion(doc, "quiz", first, 10);
+    for (const slideId of slideIds) expect(questionGroupEnd(doc, slideId)).toBe(slideIds[2]);
+    expect(questionGroupEnd(doc, first)).toBe(first);
   });
 });
