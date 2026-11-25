@@ -25,11 +25,14 @@ export class LiveSessionService {
   ) {}
 
   async setLiveSlide(id: string, userId: string, slideId: string | null): Promise<Presentation> {
-    await this.access.ownedPresentation(id, userId);
-    return this.applyUpdate(id, {
-      liveSlideId: slideId,
-      quizStartedAt: slideId ? Date.now() : null,
-    });
+    const current = await this.access.ownedPresentation(id, userId);
+    if (!slideId) {
+      return this.applyUpdate(id, { liveSlideId: null, quizStartedAt: null, liveOpenedAt: null });
+    }
+    const opened = current.liveSlideId ? { ...(current.liveOpenedAt ?? {}) } : {};
+    const openedAt = opened[slideId] ?? Date.now();
+    opened[slideId] = openedAt;
+    return this.applyUpdate(id, { liveSlideId: slideId, quizStartedAt: openedAt, liveOpenedAt: opened });
   }
 
   async leaderboard(id: string, userId: string): Promise<LeaderboardEntry[]> {
@@ -84,6 +87,15 @@ export class LiveSessionService {
       .delete(audienceResponses)
       .where(inArray(audienceResponses.elementId, elementIds))
       .returning({ id: audienceResponses.id });
+
+    await this.db
+      .update(presentations)
+      .set({
+        liveOpenedAt: presentation.liveSlideId && presentation.quizStartedAt
+          ? { [presentation.liveSlideId]: presentation.quizStartedAt }
+          : null,
+      })
+      .where(eq(presentations.id, id));
 
     const target = this.access.target(presentation);
     for (const elementId of elementIds) {

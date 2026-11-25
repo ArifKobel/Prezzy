@@ -80,6 +80,9 @@ export class ResponsesService {
         .limit(1);
 
       if (previous) {
+        if (correctOption != null) {
+          throw new ConflictException("You already answered this question");
+        }
         const [updated] = await this.db
           .update(audienceResponses)
           .set({

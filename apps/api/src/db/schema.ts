@@ -30,6 +30,7 @@ export const presentations = pgTable("presentations", {
   quizElementId: uuid("quiz_element_id"),
   quizPhase: text("quiz_phase"),
   quizStartedAt: bigint("quiz_started_at", { mode: "number" }),
+  liveOpenedAt: jsonb("live_opened_at").$type<Record<string, number>>(),
   theme: jsonb("theme").$type<PresentationTheme>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
