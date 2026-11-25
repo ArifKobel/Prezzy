@@ -5,7 +5,7 @@ import * as awarenessProtocol from "y-protocols/awareness";
 import * as Y from "yjs";
 import { DRIZZLE } from "@/db/db.constants";
 import type { Database } from "@/db/db.types";
-import { presentationDocs, presentations, slideElements, slides } from "@/db/schema";
+import { audienceResponses, presentationDocs, presentations, slideElements, slides } from "@/db/schema";
 import { EventsService } from "@/events/events.service";
 import { type DocContent, hydrateDoc, readDoc } from "@/collab/doc-schema";
 
@@ -246,8 +246,8 @@ export class DocRegistryService {
       try {
         const content = readDoc(entry.doc);
         const state = Buffer.from(Y.encodeStateAsUpdate(entry.doc));
-        await this.materialize(entry.presentationId, content, state);
-        this.emitChanges(entry, content);
+        const inherited = await this.materialize(entry.presentationId, content, state);
+        this.emitChanges(entry, content, inherited);
       } catch (error) {
         entry.dirty = true;
         this.scheduleSave(entry);
@@ -261,7 +261,8 @@ export class DocRegistryService {
     }
   }
 
-  private async materialize(presentationId: string, content: DocContent, state: Buffer): Promise<void> {
+  private async materialize(presentationId: string, content: DocContent, state: Buffer): Promise<string[]> {
+    const inherited: string[] = [];
     await this.db.transaction(async (tx) => {
       await tx
         .update(presentations)
@@ -269,13 +270,6 @@ export class DocRegistryService {
         .where(eq(presentations.id, presentationId));
 
       const slideIds = content.slides.map((slide) => slide.id);
-      await tx
-        .delete(slides)
-        .where(
-          slideIds.length > 0
-            ? and(eq(slides.presentationId, presentationId), notInArray(slides.id, slideIds))
-            : eq(slides.presentationId, presentationId),
-        );
       if (content.slides.length > 0) {
         await tx
           .insert(slides)
@@ -297,13 +291,6 @@ export class DocRegistryService {
           });
 
         const elementIds = content.elements.map((element) => element.id);
-        await tx
-          .delete(slideElements)
-          .where(
-            elementIds.length > 0
-              ? and(inArray(slideElements.slideId, slideIds), notInArray(slideElements.id, elementIds))
-              : inArray(slideElements.slideId, slideIds),
-          );
         if (content.elements.length > 0) {
           await tx
             .insert(slideElements)
@@ -333,7 +320,35 @@ export class DocRegistryService {
               },
             });
         }
+
+        const live = new Set(elementIds);
+        for (const element of content.elements) {
+          const ancestors = (element.props?.inheritsFrom ?? []).filter((id) => !live.has(id));
+          if (ancestors.length === 0) continue;
+          const moved = await tx
+            .update(audienceResponses)
+            .set({ elementId: element.id })
+            .where(inArray(audienceResponses.elementId, ancestors))
+            .returning({ id: audienceResponses.id });
+          if (moved.length > 0) inherited.push(element.id);
+        }
+
+        await tx
+          .delete(slideElements)
+          .where(
+            elementIds.length > 0
+              ? and(inArray(slideElements.slideId, slideIds), notInArray(slideElements.id, elementIds))
+              : inArray(slideElements.slideId, slideIds),
+          );
       }
+
+      await tx
+        .delete(slides)
+        .where(
+          slideIds.length > 0
+            ? and(eq(slides.presentationId, presentationId), notInArray(slides.id, slideIds))
+            : eq(slides.presentationId, presentationId),
+        );
 
       await tx
         .insert(presentationDocs)
@@ -343,9 +358,10 @@ export class DocRegistryService {
           set: { state: sql`excluded."state"`, updatedAt: new Date() },
         });
     });
+    return inherited;
   }
 
-  private emitChanges(entry: DocEntry, content: DocContent): void {
+  private emitChanges(entry: DocEntry, content: DocContent, inherited: string[]): void {
     const target = { presentationId: entry.presentationId, joinCode: entry.joinCode };
     const previous = entry.lastSnapshot;
     const current = snapshotOf(content);
@@ -362,6 +378,10 @@ export class DocRegistryService {
       if (previous.elementsBySlide.get(slideId) !== current.elementsBySlide.get(slideId)) {
         this.events.elementsChanged(target, slideId);
       }
+    }
+
+    for (const elementId of inherited) {
+      this.events.responsesChanged(target, elementId);
     }
 
     entry.lastSnapshot = current;

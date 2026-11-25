@@ -4,10 +4,10 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as Y from "yjs";
-import { setTitle as setSharedTitle } from "@Prezzy/editor-doc";
+import { addQuestion, removeSlide as removeSharedSlide, setTitle as setSharedTitle } from "@Prezzy/editor-doc";
 import { DocRegistryService } from "@/collab/doc-registry.service";
 import { readDoc } from "@/collab/doc-schema";
-import { presentationDocs, presentations, slideElements, slides } from "@/db/schema";
+import { audienceResponses, presentationDocs, presentations, slideElements, slides } from "@/db/schema";
 import { type Seed, seed } from "./support/seed";
 import { createTestApp } from "./support/test-app";
 import { type TestDatabase, openTestDatabase, resetTestDatabase } from "./support/test-database";
@@ -148,6 +148,29 @@ describe("materialization", () => {
       .from(slides)
       .where(eq(slides.presentationId, fixture.presentationId));
     expect(rows.map((row) => row.id)).toEqual([fixture.slideA]);
+  });
+
+  it("moves responses to the promoted mirror when the voting slide is deleted", async () => {
+    const doc = await registry.connect(fixture.presentationId, "s1");
+    const { slideIds, sourceId } = addQuestion(doc, "poll", fixture.slideA);
+    await registry.disconnect(fixture.presentationId, "s1");
+
+    await database.db.insert(audienceResponses).values({
+      elementId: sourceId,
+      participantId: "p1",
+      value: "Option A",
+      createdAt: Date.now(),
+    });
+
+    const reopened = await registry.connect(fixture.presentationId, "s2");
+    removeSharedSlide(reopened, slideIds[1] ?? "");
+    const heir = readDoc(reopened).elements.find((element) => element.type === "quiz" && !element.props?.sourceId);
+    await registry.disconnect(fixture.presentationId, "s2");
+
+    expect(heir).toBeDefined();
+    const responses = await database.db.select().from(audienceResponses);
+    expect(responses).toHaveLength(1);
+    expect(responses[0]?.elementId).toBe(heir?.id);
   });
 });
 
