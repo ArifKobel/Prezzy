@@ -1,5 +1,5 @@
 import { cn } from "@Prezzy/ui/lib/utils";
-import { ChevronDown } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export function ToolbarSelect({
@@ -33,21 +33,26 @@ export function ToolbarSelect({
   return (
     <div ref={ref} className={cn("relative", className)}>
       <button
+        type="button"
         onMouseDown={(e) => { e.preventDefault(); if (open) onHoverEnd?.(); setOpen((o) => !o); }}
-        className="flex h-7 w-full items-center justify-between gap-1 rounded-md border border-line bg-surface px-2 text-xs text-fg transition-colors hover:border-fg-muted/70"
+        className={cn(
+          "flex h-[30px] w-full items-center justify-between gap-1.5 rounded-[7px] px-2 text-xs font-medium text-fg-strong transition-colors hover:bg-tint",
+          open && "bg-tint",
+        )}
       >
         <span className="truncate">
           {renderLabel ? renderLabel(label, value) : label}
         </span>
-        <ChevronDown className="size-3 shrink-0 text-fg-subtle" />
+        <ChevronDownIcon className="size-3 shrink-0 text-fg-muted" />
       </button>
       {open && (
         <div
-          className="absolute left-0 top-full z-50 mt-1 max-h-72 min-w-full overflow-y-auto overflow-x-hidden rounded-lg border border-hairline bg-elevated p-1 shadow-md"
+          className="absolute left-0 top-full z-50 mt-1.5 max-h-72 min-w-full overflow-y-auto overflow-x-hidden rounded-lg border border-hairline bg-surface p-1 shadow-md"
           onMouseLeave={() => onHoverEnd?.()}
         >
           {options.map((opt) => (
             <button
+              type="button"
               key={opt.value}
               onMouseDown={(e) => { e.preventDefault(); onHoverEnd?.(); onChange(opt.value); setOpen(false); }}
               onMouseEnter={() => onHover?.(opt.value)}

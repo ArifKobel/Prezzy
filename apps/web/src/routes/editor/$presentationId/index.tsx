@@ -13,7 +13,7 @@ import { Spinner } from "@Prezzy/ui/components/spinner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@Prezzy/ui/components/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@Prezzy/ui/components/dropdown-menu";
 import {
-  ArrowLeftIcon, EllipsisIcon, ExternalLinkIcon, HeadingIcon, ImageIcon, PaintbrushIcon, PlayIcon,
+  ArrowLeftIcon, EllipsisIcon, ExternalLinkIcon, HeadingIcon, ImageIcon, PlayIcon,
   Redo2Icon, SquareIcon, Trash2Icon, TypeIcon, Undo2Icon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,20 +25,19 @@ import {
   type EditorInstance,
 } from "@/lib/editor/editor-state";
 
-import { RichToolbar } from "@/components/editor/toolbar";
 import { ElementMoveable } from "@/components/editor/element-moveable";
 import { PresenceAvatars } from "@/components/editor/presence-avatars";
-import { PropertiesPanel } from "@/components/editor/properties-panel";
 import { RemotePresence } from "@/components/editor/remote-presence";
 import { SlideStrip } from "@/components/editor/slide-strip";
-import { ToolDock } from "@/components/editor/tool-dock";
+import { LeftRail, type LeftPanel } from "@/components/editor/left-rail";
+import { InsertPanel } from "@/components/editor/insert-panel";
+import { DesignPanel } from "@/components/editor/design-panel";
+import { ContextBar } from "@/components/editor/context-bar";
 import { CanvasElement } from "@/components/editor/canvas-element";
 import { FlowView } from "@/components/editor/flow-view";
-import { QuestionSettingsBar } from "@/components/editor/question-settings";
 import { EditableTitle } from "@/components/editor/editable-title";
 import { ImageUrlDialog } from "@/components/editor/image-url-dialog";
 import { NewSlideMenu } from "@/components/editor/new-slide-menu";
-import { ThemePanel } from "@/components/editor/theme-panel";
 import { ZoomControls } from "@/components/editor/zoom-controls";
 import {
   EditorActionsProvider, EditorStateProvider,
@@ -200,13 +199,25 @@ function EditorBody({
   const [elementNodes, setElementNodes] = useState<Map<string, HTMLElement>>(new Map());
   const [liveRotation, setLiveRotation] = useState<{ id: string; rotation: number } | null>(null);
   const [livePropsPreview, setLivePropsPreview] = useState<{ id: string; props: ElementProps } | null>(null);
-  const [showThemePanel, setShowThemePanel] = useState(false);
+  const [leftPanel, setLeftPanel] = useState<LeftPanel>(null);
+  const closeLeftPanel = useCallback(() => setLeftPanel(null), []);
+
+  useEffect(() => {
+    function onSlash(e: KeyboardEvent) {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      e.preventDefault();
+      setView("slides");
+      setLeftPanel("elements");
+    }
+    window.addEventListener("keydown", onSlash);
+    return () => window.removeEventListener("keydown", onSlash);
+  }, []);
   const [showLayoutPicker, setShowLayoutPicker] = useState(false);
   const [view, setView] = useState<"slides" | "flow">("slides");
   const [confirmClear, setConfirmClear] = useState(false);
   const clearAllResponses = useClearAllResponses();
-  const [barPos, setBarPos] = useState<{ left: number; top: number } | null>(null);
-  const settingsBarRef = useRef<HTMLDivElement>(null);
   const { data: presentation } = usePresentation(pid);
 
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -299,22 +310,38 @@ function EditorBody({
     if (created.length > 0) store.selectMany(created);
   }, [store]);
 
-  const handleAddElement = useCallback((type: ElementType) => {
+  const insertElement = useCallback((
+    type: ElementType,
+    overrides?: { props?: ElementProps; width?: number; height?: number },
+  ): string | null => {
     const state = store.getState();
-    if (!state.activeSlideId) return;
+    if (!state.activeSlideId) return null;
     const hasInteractive = state.elements.some(
       (el) => el.slideId === state.activeSlideId && INTERACTIVE_TYPES.has(el.type),
     );
-    if (INTERACTIVE_TYPES.has(type) && hasInteractive) return;
+    if (INTERACTIVE_TYPES.has(type) && hasInteractive) return null;
     const d = ELEMENT_DEFAULTS[type];
-    const props: ElementProps = {};
-    if (d.content) props.content = d.content;
-    store.addElement({
+    const width = overrides?.width ?? d.width;
+    const height = overrides?.height ?? d.height;
+    const props: ElementProps = { ...(d.content ? { content: d.content } : {}), ...overrides?.props };
+    return store.addElement({
       type,
-      x: d.x, y: d.y, width: d.width, height: d.height,
+      x: Math.max(0, Math.min(d.x, 100 - width)),
+      y: Math.max(0, Math.min(d.y, 100 - height)),
+      width,
+      height,
       props: Object.keys(props).length > 0 ? props : undefined,
-    });
+    }) ?? null;
   }, [store]);
+
+  const handleAddElement = useCallback((type: ElementType) => { insertElement(type); }, [insertElement]);
+
+  const insertImage = useCallback((source: "upload" | "url") => {
+    const id = insertElement("image");
+    if (!id) return;
+    if (source === "upload") triggerImageUpload(id);
+    else { setShowImageUrlDialog(id); setImageUrlInput(""); }
+  }, [insertElement, triggerImageUpload, setShowImageUrlDialog, setImageUrlInput]);
 
   const handleFitHeight = useCallback((id: string, height: number) => {
     const el = store.getState().elements.find((item) => item.id === id);
@@ -466,16 +493,12 @@ function EditorBody({
 
   const hasInteractiveElement = elements.some((el) => INTERACTIVE_TYPES.has(el.type));
 
-  const isEditingRichText = editingId !== null && elements.some((el) =>
-    el.id === editingId && (el.type === "heading" || el.type === "text")
-  );
   const selectedTextEl = selectedIds.size === 1
     ? elements.find((el) => selectedIds.has(el.id) && (el.type === "heading" || el.type === "text"))
     : undefined;
   const selectedEl = selectedIds.size === 1
     ? elements.find((el) => selectedIds.has(el.id))
     : undefined;
-  const showRichToolbar = isEditingRichText || !!selectedTextEl;
 
   const selectedQuestion = selectedEl && isQuestion(selectedEl) ? selectedEl : undefined;
   const questionKey = selectedQuestion ? sourceIdOf(selectedQuestion) : null;
@@ -487,31 +510,6 @@ function EditorBody({
     );
     return { question: stages.has("question"), results: stages.has("results") };
   }, [allElements, questionKey]);
-
-  const selectedQuestionId = selectedQuestion?.id ?? null;
-  const selectedNode = selectedQuestionId ? elementNodes.get(selectedQuestionId) : undefined;
-  const dragActive = dragPositions.size > 0;
-  useEffect(() => {
-    if (!selectedNode || dragActive || view !== "slides") { setBarPos(null); return; }
-    const area = canvasAreaRef.current;
-    if (!area) return;
-    const place = () => {
-      const a = area.getBoundingClientRect();
-      const r = selectedNode.getBoundingClientRect();
-      const barH = settingsBarRef.current?.offsetHeight ?? 40;
-      const barW = settingsBarRef.current?.offsetWidth ?? 560;
-      const below = r.bottom - a.top + 12;
-      const top = below + barH + 12 > a.height ? Math.max(12, r.top - a.top - barH - 12) : below;
-      const center = r.left - a.left + r.width / 2;
-      const left = Math.min(Math.max(center, barW / 2 + 12), a.width - barW / 2 - 12);
-      setBarPos({ left, top: Math.min(top, a.height - barH - 12) });
-    };
-    place();
-    const ro = new ResizeObserver(place);
-    ro.observe(selectedNode);
-    ro.observe(area);
-    return () => ro.disconnect();
-  }, [selectedNode, dragActive, view, effectiveScale, panOffset.x, panOffset.y, selectedQuestion?.x, selectedQuestion?.y, selectedQuestion?.width, selectedQuestion?.height]);
 
   const selectedTextElId = selectedTextEl?.id ?? null;
   useEffect(() => {
@@ -530,9 +528,11 @@ function EditorBody({
     showImageUrlDialog: (id, src) => { setShowImageUrlDialog(id); setImageUrlInput(src ?? ""); },
     handleImageUpload,
     addElement: handleAddElement,
+    insertElement: (type, overrides) => { insertElement(type, overrides); },
+    insertImage,
     addQuestion: (kind) => { setView("slides"); store.addQuestion(kind); },
     deselect: () => store.clearSelection(),
-  }), [store, updateImageSrc, triggerImageUpload, setShowImageUrlDialog, setImageUrlInput, handleImageUpload, handleAddElement]);
+  }), [store, updateImageSrc, triggerImageUpload, setShowImageUrlDialog, setImageUrlInput, handleImageUpload, handleAddElement, insertElement, insertImage]);
 
   const editorCtxState: EditorCtxState = useMemo(() => ({
     activeSlideId,
@@ -541,7 +541,6 @@ function EditorBody({
   }), [activeSlideId, uploadingImageId, hasInteractiveElement]);
 
   const presentHref = `/present/${pid}${activeSlideId ? `?slide=${activeSlideId}` : ""}`;
-  const showPanel = view === "slides" && (showThemePanel || !!selectedEl);
 
   return (
     <div className="relative h-full overflow-hidden bg-canvas">
@@ -573,20 +572,6 @@ function EditorBody({
           onPointerMove={broadcastCursor}
           onPointerLeave={clearCursor}
         >
-          {showRichToolbar && (
-            <div
-              className="absolute left-1/2 top-[68px] z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-[10px] border border-hairline bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] px-2 py-1.5"
-              onClick={(e) => e.stopPropagation()}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              <RichToolbar
-                editor={activeEditor}
-                contentHtml={selectedTextEl?.props?.content ?? ""}
-                onApplyContent={selectedTextEl ? (html) => persistContent(selectedTextEl.id, html) : undefined}
-              />
-            </div>
-          )}
-
           <ContextMenu>
           <ContextMenuTrigger
             ref={canvasRef}
@@ -594,7 +579,7 @@ function EditorBody({
             style={{
               display: "block", position: "absolute",
               width: DESIGN_W, height: DESIGN_H,
-              left: `calc(50% + ${panOffset.x}px)`, top: `calc(50% + ${panOffset.y}px)`,
+              left: `calc(50% + ${panOffset.x + (leftPanel ? 150 : 0)}px)`, top: `calc(50% + ${panOffset.y}px)`,
               transform: `translate(-50%, -50%) scale(${effectiveScale})`,
               transformOrigin: "center",
               ...slideThemeStyle(resolveSlideTheme(theme, activeSlide?.bg)),
@@ -733,22 +718,6 @@ function EditorBody({
             return <div className="pointer-events-none absolute z-50 rounded border border-[#3b82f6] bg-[#3b82f6]/10" style={{ left, top, width: Math.abs(width), height: Math.abs(height) }} />;
           })()}
 
-          {selectedQuestion && questionKey && (
-            <div
-              ref={settingsBarRef}
-              className="absolute z-50 -translate-x-1/2"
-              style={{ left: barPos?.left ?? "50%", top: barPos?.top ?? 16, visibility: barPos ? undefined : "hidden" }}
-              onClick={(e) => e.stopPropagation()}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              <QuestionSettingsBar
-                el={selectedQuestion}
-                steps={questionSteps}
-                onChange={(props) => store.setProps(selectedQuestion.id, props)}
-                onToggleStep={(stage, enabled) => store.setQuestionStep(questionKey, stage, enabled)}
-              />
-            </div>
-          )}
 
         </div>
 
@@ -768,6 +737,21 @@ function EditorBody({
             {status === "offline" ? "Offline" : status === "connecting" ? "Syncing" : isMutating ? "Saving" : "Saved"}
           </span>
         </div>
+        <div className="mr-0.5 flex rounded-md bg-recessed p-0.5">
+          {(["slides", "flow"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setView(mode)}
+              className={cn(
+                "h-7 rounded-[5px] px-3 text-xs text-fg-subtle transition-colors hover:text-fg-strong",
+                view === mode && "bg-surface font-medium text-fg-strong shadow-xs",
+              )}
+            >
+              {mode === "slides" ? "Slides" : "Flow"}
+            </button>
+          ))}
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={<Button variant="ghost" size="icon" className="size-[30px] text-fg-subtle" aria-label="More" />}
@@ -783,24 +767,6 @@ function EditorBody({
         </DropdownMenu>
       </div>
 
-      <div className="absolute left-1/2 top-3 z-40 flex h-11 -translate-x-1/2 items-center p-1.5 rounded-[10px] border border-hairline bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-        <div className="flex rounded-md bg-recessed p-0.5">
-          {(["slides", "flow"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setView(mode)}
-              className={cn(
-                "h-7 rounded-[5px] px-3 text-xs text-fg-subtle transition-colors hover:text-fg-strong",
-                view === mode && "bg-surface font-medium text-fg-strong shadow-xs",
-              )}
-            >
-              {mode === "slides" ? "Slides" : "Flow"}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div className="absolute right-3 top-3 z-40 flex h-11 items-center gap-1 pl-2.5 pr-1.5 rounded-[10px] border border-hairline bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <PresenceAvatars peers={peers} />
         <Button variant="ghost" size="icon" className="size-8 text-fg-subtle" onClick={() => store.undo()} disabled={!canUndo} title="Undo (Ctrl Z)" aria-label="Undo">
@@ -808,16 +774,6 @@ function EditorBody({
         </Button>
         <Button variant="ghost" size="icon" className="size-8 text-fg-subtle" onClick={() => store.redo()} disabled={!canRedo} title="Redo (Ctrl Shift Z)" aria-label="Redo">
           <Redo2Icon />
-        </Button>
-        <Button
-          variant={showThemePanel ? "secondary" : "ghost"}
-          size="icon"
-          className="size-8 text-fg-subtle"
-          onClick={() => { setView("slides"); setShowThemePanel((v) => !v); }}
-          title="Theme"
-          aria-label="Theme"
-        >
-          <PaintbrushIcon />
         </Button>
         <span className="mx-1 h-[18px] w-px bg-hairline" />
         <Button size="sm" onClick={() => navigate({ to: presentHref })}>
@@ -830,17 +786,33 @@ function EditorBody({
         <>
           <EditorActionsProvider value={editorActions}>
           <EditorStateProvider value={editorCtxState}>
-            <ToolDock className="absolute left-3 top-1/2 z-40 -translate-y-1/2" />
-            {showPanel && (
-              <div className="absolute bottom-[96px] right-3 top-[68px] z-40 flex w-[272px] flex-col">
-                <div className="flex max-h-full flex-col overflow-hidden rounded-[10px] border border-hairline bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-                  {showThemePanel ? (
-                    <ThemePanel theme={theme} onUpdate={(t) => store.setTheme(t)} onClose={() => setShowThemePanel(false)} />
-                  ) : selectedEl ? (
-                    <PropertiesPanel selectedEl={selectedEl} />
-                  ) : null}
-                </div>
-              </div>
+            <ContextBar
+              className="absolute left-1/2 top-3 z-40 -translate-x-1/2"
+              theme={theme}
+              slide={activeSlide ?? null}
+              slideNumber={slides.findIndex((sl) => sl.id === activeSlideId) + 1}
+              selected={elements.filter((el) => selectedIds.has(el.id))}
+              editor={activeEditor}
+              questionSteps={questionSteps}
+              uploadingImageId={uploadingImageId}
+              designOpen={leftPanel === "design"}
+              onOpenDesign={() => setLeftPanel((p) => (p === "design" ? null : "design"))}
+              onSetSlideBg={(id, bg) => store.setSlideBg(id, bg)}
+              onUpdateProps={(id, patch) => store.setProps(id, patch)}
+              onPersistContent={persistContent}
+              onToggleQuestionStep={(key, stage, on) => store.setQuestionStep(key, stage, on)}
+              onDuplicate={handleDuplicateElement}
+              onReorder={(id, action) => store.reorderElement(id, action)}
+              onDelete={(ids) => deleteElements(ids)}
+              onUploadImage={triggerImageUpload}
+              onImageFromLink={(id, src) => { setShowImageUrlDialog(id); setImageUrlInput(src ?? ""); }}
+            />
+            <LeftRail active={leftPanel} onChange={setLeftPanel} className="absolute left-3 top-1/2 z-40 -translate-y-1/2" />
+            {(leftPanel === "text" || leftPanel === "elements" || leftPanel === "media") && (
+              <InsertPanel key={leftPanel} panel={leftPanel} onClose={closeLeftPanel} className="absolute bottom-[96px] left-[80px] top-[68px] z-40" />
+            )}
+            {leftPanel === "design" && (
+              <DesignPanel theme={theme} onUpdate={(t) => store.setTheme(t)} onClose={closeLeftPanel} className="absolute bottom-[96px] left-[80px] top-[68px] z-40" />
             )}
           </EditorStateProvider>
           </EditorActionsProvider>

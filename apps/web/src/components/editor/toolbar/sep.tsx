@@ -1,3 +1,3 @@
 export function Sep() {
-  return <div className="mx-0.5 h-4 w-px bg-hairline" />;
+  return <div className="mx-1 h-[18px] w-px shrink-0 bg-hairline" />;
 }

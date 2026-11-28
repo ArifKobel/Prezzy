@@ -1,5 +1,5 @@
 import { cn } from "@Prezzy/ui/lib/utils";
-import { Minus, Plus } from "lucide-react";
+import { MinusIcon, PlusIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { FONT_SIZES } from "@/lib/editor/tiptap";
 
@@ -34,14 +34,18 @@ export function FontSizeInput({
   }
 
   return (
-    <div ref={ref} className={cn("relative flex items-center gap-0", className)}>
+    <div ref={ref} className={cn("relative flex items-center", className)}>
       <button
+        type="button"
+        aria-label="Smaller"
+        title="Smaller"
         onMouseDown={(e) => { e.preventDefault(); onStep(-1); }}
-        className="flex h-7 w-5 items-center justify-center rounded-l-md border border-r-0 border-line bg-surface text-fg-subtle transition-colors hover:bg-tint hover:text-fg"
-      ><Minus className="size-3" /></button>
+        className="flex size-[30px] shrink-0 items-center justify-center rounded-[7px] text-fg-subtle transition-colors hover:bg-tint hover:text-fg-strong"
+      ><MinusIcon className="size-3.5" /></button>
       <input
         type="text" inputMode="numeric" value={draft} placeholder=""
-        className="h-7 w-10 border-y border-line bg-surface px-1 text-center text-xs tabular-nums text-fg outline-none hover:bg-tint focus:bg-surface"
+        aria-label="Font size"
+        className="h-[30px] w-9 rounded-[7px] bg-transparent px-1 text-center text-xs font-medium tabular-nums text-fg-strong outline-none hover:bg-tint focus:bg-recessed"
         onMouseDown={() => setOpen(true)}
         onChange={(e) => {
           const v = e.target.value.replace(/[^0-9]/g, "");
@@ -58,13 +62,17 @@ export function FontSizeInput({
         }}
       />
       <button
+        type="button"
+        aria-label="Bigger"
+        title="Bigger"
         onMouseDown={(e) => { e.preventDefault(); onStep(1); }}
-        className="flex h-7 w-5 items-center justify-center rounded-r-md border border-l-0 border-line bg-surface text-fg-subtle transition-colors hover:bg-tint hover:text-fg"
-      ><Plus className="size-3" /></button>
+        className="flex size-[30px] shrink-0 items-center justify-center rounded-[7px] text-fg-subtle transition-colors hover:bg-tint hover:text-fg-strong"
+      ><PlusIcon className="size-3.5" /></button>
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-lg border border-hairline bg-elevated p-1 shadow-md">
+        <div className="absolute left-1/2 top-full z-50 mt-1.5 max-h-60 -translate-x-1/2 overflow-y-auto rounded-lg border border-hairline bg-surface p-1 shadow-md">
           {FONT_SIZES.map((size) => (
             <button
+              type="button"
               key={size}
               onMouseDown={(e) => { e.preventDefault(); onCommit(size); setDraft(size); setOpen(false); }}
               className={cn(

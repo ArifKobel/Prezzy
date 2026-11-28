@@ -13,6 +13,11 @@ export interface EditorActions {
   showImageUrlDialog: (id: string, currentSrc?: string) => void;
   handleImageUpload: (file: File, id: string) => void;
   addElement: (type: ElementType) => void;
+  insertElement: (
+    type: ElementType,
+    overrides?: { props?: ElementProps; width?: number; height?: number },
+  ) => void;
+  insertImage: (source: "upload" | "url") => void;
   addQuestion: (kind: "poll" | "quiz" | "wordcloud") => void;
   deselect: () => void;
 }
