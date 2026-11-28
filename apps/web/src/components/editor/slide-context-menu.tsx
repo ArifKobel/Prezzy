@@ -33,7 +33,7 @@ export function SlideContextMenu({
         <Plus className="size-3.5" /> Add slide after
       </ContextMenuItem>
       <ContextMenuItem onClick={onPickLayout}>
-        <LayoutGrid className="size-3.5" /> New slide from layout
+        <LayoutGrid className="size-3.5" /> New slide
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={onDuplicate}>

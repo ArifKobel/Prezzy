@@ -20,7 +20,7 @@ export interface SlideLayout {
 export const SLIDE_LAYOUTS: SlideLayout[] = [
   {
     id: "title",
-    label: "Title Slide",
+    label: "Title",
     description: "Big centered title with subtitle",
     slots: [
       { type: "heading", role: "title", x: 10, y: 28, width: 80, height: 14, props: { content: '<p style="text-align: center"><strong><span style="font-size: 60px;">Title</span></strong></p>' } },
@@ -29,7 +29,7 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
   },
   {
     id: "section",
-    label: "Section Divider",
+    label: "Section",
     description: "Bold section heading",
     slots: [
       { type: "shape", role: "background", x: 0, y: 0, width: 100, height: 100, props: { color: "accent", shapeType: "rectangle", opacity: 100 } },
@@ -38,7 +38,7 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
   },
   {
     id: "title-body",
-    label: "Title + Body",
+    label: "Title and text",
     description: "Title with paragraph text below",
     slots: [
       { type: "heading", role: "title", x: 8, y: 8, width: 84, height: 12, props: { content: '<p><strong><span style="font-size: 42px;">Heading</span></strong></p>' } },
@@ -47,7 +47,7 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
   },
   {
     id: "title-bullets",
-    label: "Title + Bullets",
+    label: "Bullets",
     description: "Title with bullet point list",
     slots: [
       { type: "heading", role: "title", x: 8, y: 8, width: 84, height: 12, props: { content: '<p><strong><span style="font-size: 42px;">Key Points</span></strong></p>' } },
@@ -56,7 +56,7 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
   },
   {
     id: "image-left",
-    label: "Image Left",
+    label: "Image left",
     description: "Image on left, text on right",
     slots: [
       { type: "image", role: "image", x: 3, y: 3, width: 45, height: 94, props: { objectFit: "cover", borderRadius: 12 } },
@@ -66,7 +66,7 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
   },
   {
     id: "image-right",
-    label: "Image Right",
+    label: "Image right",
     description: "Text on left, image on right",
     slots: [
       { type: "heading", role: "title", x: 5, y: 10, width: 42, height: 12, props: { content: '<p><strong><span style="font-size: 36px;">Heading</span></strong></p>' } },
@@ -76,7 +76,7 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
   },
   {
     id: "image-full",
-    label: "Full Image",
+    label: "Full image",
     description: "Full-bleed image with overlay text",
     slots: [
       { type: "image", role: "image", x: 0, y: 0, width: 100, height: 100, props: { objectFit: "cover", borderRadius: 0, opacity: 60 } },
@@ -85,7 +85,7 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
   },
   {
     id: "two-column",
-    label: "Two Columns",
+    label: "Two columns",
     description: "Side-by-side text columns",
     slots: [
       { type: "heading", role: "title", x: 5, y: 6, width: 90, height: 12, props: { content: '<p style="text-align: center"><strong><span style="font-size: 38px;">Comparison</span></strong></p>' } },
@@ -95,11 +95,11 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
   },
   {
     id: "big-quote",
-    label: "Big Quote",
+    label: "Quote",
     description: "Large quote with attribution",
     slots: [
       { type: "heading", role: "quote", x: 10, y: 20, width: 80, height: 35, props: { content: '<p style="text-align: center"><em><span style="font-size: 36px;">"Your inspiring quote goes here. Make it memorable."</span></em></p>' } },
-      { type: "text", role: "attribution", x: 30, y: 58, width: 40, height: 8, props: { content: '<p style="text-align: center"><span style="font-size: 18px;">— Author Name</span></p>' } },
+      { type: "text", role: "attribution", x: 30, y: 58, width: 40, height: 8, props: { content: '<p style="text-align: center"><span style="font-size: 18px;">Author name</span></p>' } },
     ],
   },
   {
@@ -107,23 +107,6 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
     label: "Blank",
     description: "Empty slide",
     slots: [],
-  },
-  {
-    id: "quiz",
-    label: "Quiz",
-    description: "Interactive quiz slide",
-    slots: [
-      { type: "quiz", role: "quiz", x: 5, y: 10, width: 90, height: 75, props: { question: "Your question here", options: ["Option A", "Option B", "Option C"] } },
-    ],
-  },
-  {
-    id: "wordcloud",
-    label: "Word Cloud",
-    description: "Prompt heading with live word cloud",
-    slots: [
-      { type: "heading", role: "title", x: 8, y: 8, width: 84, height: 12, props: { content: '<p style="text-align: center"><strong><span style="font-size: 40px;">Share a word</span></strong></p>' } },
-      { type: "wordcloud", role: "cloud", x: 8, y: 24, width: 84, height: 64, props: { prompt: "Share a word..." } },
-    ],
   },
   {
     id: "leaderboard",
@@ -136,11 +119,11 @@ export const SLIDE_LAYOUTS: SlideLayout[] = [
   },
   {
     id: "join-page",
-    label: "Join Page",
+    label: "Join",
     description: "Headline, instructions and QR code",
     slots: [
-      { type: "heading", role: "title", x: 8, y: 16, width: 44, height: 22, props: { content: '<p><strong><span style="font-size: 44px;">Join the presentation</span></strong></p>' } },
-      { type: "text", role: "body", x: 8, y: 42, width: 40, height: 20, props: { content: '<p><span style="font-size: 20px;">Scan the QR code or open the join page and enter the session code.</span></p>' } },
+      { type: "heading", role: "title", x: 8, y: 16, width: 44, height: 22, props: { content: '<p><strong><span style="font-size: 44px;">Join in</span></strong></p>' } },
+      { type: "text", role: "body", x: 8, y: 42, width: 40, height: 20, props: { content: '<p><span style="font-size: 20px;">Scan the code with your phone, or open the join page and enter the code.</span></p>' } },
       { type: "qrcode", role: "qr", x: 58, y: 16, width: 30, height: 62 },
     ],
   },

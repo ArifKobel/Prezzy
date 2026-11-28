@@ -13,7 +13,7 @@ import { Spinner } from "@Prezzy/ui/components/spinner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@Prezzy/ui/components/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@Prezzy/ui/components/dropdown-menu";
 import {
-  ArrowLeftIcon, BarChart3Icon, CloudIcon, EllipsisIcon, ExternalLinkIcon, HeadingIcon, ImageIcon, PaintbrushIcon, PlayIcon,
+  ArrowLeftIcon, EllipsisIcon, ExternalLinkIcon, HeadingIcon, ImageIcon, PaintbrushIcon, PlayIcon,
   Redo2Icon, SquareIcon, Trash2Icon, TypeIcon, Undo2Icon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -37,7 +37,7 @@ import { FlowView } from "@/components/editor/flow-view";
 import { QuestionSettingsBar } from "@/components/editor/question-settings";
 import { EditableTitle } from "@/components/editor/editable-title";
 import { ImageUrlDialog } from "@/components/editor/image-url-dialog";
-import { LayoutPicker } from "@/components/editor/layout-picker";
+import { NewSlideMenu } from "@/components/editor/new-slide-menu";
 import { ThemePanel } from "@/components/editor/theme-panel";
 import { ZoomControls } from "@/components/editor/zoom-controls";
 import {
@@ -332,6 +332,8 @@ function EditorBody({
   function handleAddSlide(afterSlideId?: string) {
     store.addSlide(afterSlideId);
   }
+
+  const closeLayoutPicker = useCallback(() => setShowLayoutPicker(false), []);
 
   function handlePickLayout(layoutId: string) {
     const layout = SLIDE_LAYOUTS.find((l) => l.id === layoutId);
@@ -688,9 +690,6 @@ function EditorBody({
             <ContextMenuItem onClick={() => handleAddElement("text")}><TypeIcon className="size-3.5" /> Add text</ContextMenuItem>
             <ContextMenuItem onClick={() => handleAddElement("image")}><ImageIcon className="size-3.5" /> Add image</ContextMenuItem>
             <ContextMenuItem onClick={() => handleAddElement("shape")}><SquareIcon className="size-3.5" /> Add shape</ContextMenuItem>
-            <ContextMenuSeparator />
-            <ContextMenuItem onClick={() => store.addQuestion("poll")}><BarChart3Icon className="size-3.5" /> Add poll</ContextMenuItem>
-            <ContextMenuItem onClick={() => store.addQuestion("wordcloud")}><CloudIcon className="size-3.5" /> Add word cloud</ContextMenuItem>
             {selectedIds.size > 0 && (
               <>
                 <ContextMenuSeparator />
@@ -715,7 +714,11 @@ function EditorBody({
           )}
 
           {showLayoutPicker && (
-            <LayoutPicker onPick={handlePickLayout} onClose={() => setShowLayoutPicker(false)} />
+            <NewSlideMenu
+              onPickLayout={handlePickLayout}
+              onAddQuestion={(kind) => { setShowLayoutPicker(false); store.addQuestion(kind); }}
+              onClose={closeLayoutPicker}
+            />
           )}
 
           {marqueeRect && canvasRef.current && (() => {

@@ -23,7 +23,6 @@ import {
   ChevronsRightLeftIcon,
   CopyIcon,
   GripHorizontalIcon,
-  LayoutGridIcon,
   MousePointerClickIcon,
   PlusIcon,
   TimerIcon,
@@ -302,21 +301,12 @@ export function SlideStrip(props: SlideStripProps) {
 
       <button
         type="button"
-        onClick={() => props.onAddSlide()}
-        aria-label="Add slide"
-        title="Add slide"
-        className="flex h-[50px] w-[30px] shrink-0 items-center justify-center rounded-md bg-recessed text-fg-subtle transition-colors hover:bg-tint hover:text-fg-strong"
+        onClick={props.onPickLayout}
+        aria-label="New slide"
+        title="New slide"
+        className="flex h-[50px] w-[34px] shrink-0 items-center justify-center rounded-md bg-recessed text-fg-subtle transition-colors hover:bg-tint hover:text-fg-strong"
       >
         <PlusIcon className="size-4" />
-      </button>
-      <button
-        type="button"
-        onClick={props.onPickLayout}
-        aria-label="Add slide from layout"
-        title="Add slide from layout"
-        className="flex size-6 shrink-0 items-center justify-center rounded-md text-fg-subtle transition-colors hover:bg-tint hover:text-fg-strong"
-      >
-        <LayoutGridIcon className="size-3.5" />
       </button>
     </div>
   );
