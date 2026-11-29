@@ -50,7 +50,7 @@ export function PresentationRow({ presentation: p }: { presentation: Presentatio
   }
 
   return (
-    <div className="group/row relative grid grid-cols-[1fr_120px_72px] items-center gap-4 px-4 py-2.5 transition-colors hover:bg-elevated">
+    <div className="group/row relative grid grid-cols-[minmax(0,1fr)_72px] items-center sm:grid-cols-[minmax(0,1fr)_120px_72px] gap-4 px-4 py-2.5 transition-colors hover:bg-elevated">
       <button type="button" onClick={openEditor} className="absolute inset-0 rounded-[inherit]" aria-label={`Open ${p.title}`} />
       <div className="flex min-w-0 items-center gap-3">
         <div className="w-16 shrink-0 rounded-md border border-hairline bg-surface p-0.5">
@@ -58,11 +58,14 @@ export function PresentationRow({ presentation: p }: { presentation: Presentatio
             <PresentationThumbnail presentationId={p.id} theme={p.theme} />
           </div>
         </div>
-        <span className="truncate text-sm font-medium text-fg">{p.title}</span>
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-sm font-medium text-fg">{p.title}</span>
+          <span className="text-xs text-fg-subtle sm:hidden">{formatTimeAgo(p.updatedAt || p.createdAt)}</span>
+        </div>
         {live && <Badge live />}
       </div>
-      <div className="text-sm text-fg-subtle">{formatTimeAgo(p.updatedAt || p.createdAt)}</div>
-      <div className="relative flex justify-end gap-0.5 opacity-0 transition-opacity group-hover/row:opacity-100 has-aria-expanded:opacity-100">
+      <div className="hidden text-sm text-fg-subtle sm:block">{formatTimeAgo(p.updatedAt || p.createdAt)}</div>
+      <div className="relative flex justify-end gap-0.5 transition-opacity sm:opacity-0 sm:group-hover/row:opacity-100 sm:has-aria-expanded:opacity-100">
         <Button
           variant="ghost"
           size="icon-sm"

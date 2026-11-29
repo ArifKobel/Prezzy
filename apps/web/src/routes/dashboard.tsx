@@ -130,9 +130,9 @@ function DashboardPage() {
             />
           ) : (
             <div className="overflow-hidden rounded-xl border border-hairline bg-surface shadow-xs">
-              <div className="grid grid-cols-[1fr_120px_72px] gap-4 border-b border-hairline px-4 py-2 text-xs font-medium text-fg-subtle">
+              <div className="grid grid-cols-[minmax(0,1fr)_72px] gap-4 border-b border-hairline px-4 py-2 text-xs font-medium text-fg-subtle sm:grid-cols-[minmax(0,1fr)_120px_72px]">
                 <span>Name</span>
-                <span>Last edited</span>
+                <span className="hidden sm:block">Last edited</span>
                 <span />
               </div>
               <div className="divide-y divide-hairline">
