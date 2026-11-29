@@ -10,10 +10,12 @@ Prezzy is a web app for building and presenting interactive slide decks. Slides 
 
 ## Features
 
-- Slide editor with text, images, shapes, layout presets, undo/redo and per-presentation themes (colors + fonts)
+- Slide editor with text, images, shapes, layout presets and undo/redo. One contextual bar at the top follows the selection (slide, text, question, image, shape), and there is no technical properties panel
+- Searchable element panel (press `/`) backed by one registry, so new components are a single entry
+- Deck design picked as cards: templates, color palettes, font pairs and corner style, with hex only behind "Custom"
 - Real-time collaboration: multiple people can edit the same deck and see each other's cursors, selections and current slide
 - Polls, quizzes and word clouds built as question groups: a question, voting and results slide that share one question and can each be skipped
-- Answers are edited directly on the slide, with type, right answer, timer and steps in a small bar under the question
+- Answers are edited directly on the slide; type, right answer, timer and steps live in the top bar while the question is selected
 - A flow view that shows the whole deck left to right, with question groups collapsed into stacks and their transitions ("Click", "After 20 s")
 - Time based quiz scoring and a leaderboard
 - Presenter mode with fullscreen slides, live answer counts and automatic advance when a voting timer runs out
@@ -34,7 +36,7 @@ The server persists the document as an update blob and, debounced, materializes 
 
 ## How questions work
 
-A question is not a special slide type. The voting slide holds the source element (`quiz` or `wordcloud`), which owns the question, options, timer and all audience responses. The question and results slides hold mirror elements that point at the source through `props.sourceId` and render a different `props.stage`. Editing a shared field on any member writes it to the whole group, deleting the source promotes a mirror, and `setQuestionStep` adds or removes the question and results slides. The editor rail and the flow view derive groups from this, so no extra table or migration is needed.
+A question is not a special slide type. The voting slide holds the source element (`quiz` or `wordcloud`), which owns the question, options, timer and all audience responses. The question and results slides hold mirror elements that point at the source through `props.sourceId` and render a different `props.stage`. Editing a shared field on any member writes it to the whole group, deleting the source promotes a mirror, and `setQuestionStep` adds or removes the question and results slides. The slide strip and the flow view derive groups from this, so no extra table or migration is needed.
 
 At presentation time each slide is one step. Opening a slide makes it live and stamps the time, the API only accepts answers for the source element while its voting slide is live and inside the timer, and scores quiz answers by how fast they arrived.
 
