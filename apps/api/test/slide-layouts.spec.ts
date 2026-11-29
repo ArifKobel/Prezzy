@@ -27,6 +27,14 @@ describe("element diagnostics", () => {
     ).toEqual([]);
   });
 
+  it("knows the props of countdown and video elements", () => {
+    expect(elementWarnings({ type: "countdown", x: 0, y: 0, width: 10, height: 10, props: { seconds: 90 } })).toEqual([]);
+    expect(elementWarnings({ type: "video", x: 0, y: 0, width: 10, height: 10, props: { src: "https://youtu.be/x" } })).toEqual([]);
+    expect(elementWarnings({ type: "countdown", x: 0, y: 0, width: 10, height: 10, props: { src: "x" } })).toEqual([
+      "Prop src is ignored for countdown elements.",
+    ]);
+  });
+
   it("treats a stored element without props as clean", () => {
     expect(elementWarnings({ type: "text", x: 0, y: 0, width: 10, height: 10, props: null })).toEqual([]);
   });

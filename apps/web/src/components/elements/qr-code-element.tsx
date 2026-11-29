@@ -16,19 +16,21 @@ function useOrigin() {
 
 export function QRCodeElement({
   presentationId,
+  joinCode: joinCodeProp,
   showPlaceholder,
   style,
 }: {
   presentationId?: string;
+  joinCode?: string | null;
   showPlaceholder?: boolean;
   style?: ElementStyle;
 }) {
   const { data: presentation } = usePresentation(presentationId ?? null);
   const origin = useOrigin();
-  const joinCode = presentation?.joinCode ?? null;
+  const joinCode = joinCodeProp ?? presentation?.joinCode ?? null;
   const joinUrl = joinCode && origin ? `${origin}/interact/${joinCode}` : null;
 
-  const isLive = !!presentationId && !!joinUrl;
+  const isLive = !!joinUrl;
   const text = style?.textColor || "#1b1e22";
 
   return (

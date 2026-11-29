@@ -10,7 +10,7 @@ import { cn } from "@Prezzy/ui/lib/utils";
 import {
   AlignCenterIcon, AlignLeftIcon, AlignRightIcon, ArrowDownIcon, ArrowUpIcon, BlendIcon, BoldIcon,
   CheckIcon, ChevronDownIcon, CopyIcon, EllipsisIcon, FlipHorizontal2Icon, FlipVertical2Icon,
-  ImageOffIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, PaletteIcon, RotateCcwIcon,
+  ImageOffIcon, ItalicIcon, LinkIcon, Link2OffIcon, ListIcon, ListOrderedIcon, PaletteIcon, RotateCcwIcon,
   Trash2Icon, UnderlineIcon, UploadIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -22,11 +22,13 @@ import { FontSizeInput } from "@/components/editor/toolbar/font-size-input";
 import { ToolbarSelect } from "@/components/editor/toolbar/toolbar-select";
 import { SHAPE_TYPES } from "@/components/slide-canvas";
 import { useResponses } from "@/lib/api/interact";
+import { COUNTDOWN_CHOICES, countdownSeconds, formatCountdown } from "@/lib/countdown";
 import type { EditorInstance } from "@/lib/editor/editor-state";
 import { FONT_FAMILIES } from "@/lib/editor/tiptap";
 import { isQuestion, sourceIdOf, timerOf } from "@/lib/question";
 import { QUIZ_OPTION_LABELS } from "@/lib/quiz-constants";
 import { themeColorValue } from "@/lib/theme-tokens";
+import { parseVideoUrl } from "@/lib/video";
 
 export interface QuestionSteps {
   question: boolean;
@@ -935,6 +937,103 @@ function WidgetMode({ el, props, theme }: { el: SlideElement; props: ContextBarP
   );
 }
 
+function CountdownMode({ el, props }: { el: SlideElement; props: ContextBarProps }) {
+  const seconds = countdownSeconds(el.props?.seconds);
+  const choices = COUNTDOWN_CHOICES.includes(seconds) ? COUNTDOWN_CHOICES : [...COUNTDOWN_CHOICES, seconds].sort((a, b) => a - b);
+
+  return (
+    <>
+      <Label className="pl-1.5 font-medium text-fg-strong">Countdown</Label>
+      <Divider />
+      <ChoiceMenu
+        label="Duration"
+        value={String(seconds)}
+        valueLabel={<span className="tabular-nums">{formatCountdown(seconds)}</span>}
+        options={choices.map((n) => ({ value: String(n), label: <span className="tabular-nums">{formatCountdown(n)}</span> }))}
+        onChange={(value) => props.onUpdateProps(el.id, { seconds: Number(value) })}
+      />
+      <Divider />
+      <MoreMenu>
+        <ArrangeItems el={el} onReorder={props.onReorder} onDuplicate={props.onDuplicate} />
+        <DropdownMenuSeparator />
+        <OpacitySub el={el} onUpdateProps={props.onUpdateProps} />
+        <DropdownMenuSeparator />
+        <DeleteItem el={el} onDelete={props.onDelete} />
+      </MoreMenu>
+    </>
+  );
+}
+
+function VideoLinkForm({ value, onCommit, close }: { value: string; onCommit: (src: string) => void; close: () => void }) {
+  const [draft, setDraft] = useState(value);
+  const trimmed = draft.trim();
+  const invalid = trimmed !== "" && !parseVideoUrl(trimmed);
+
+  function submit() {
+    if (invalid) return;
+    onCommit(trimmed);
+    close();
+  }
+
+  return (
+    <form
+      className="flex w-[280px] flex-col gap-2"
+      onSubmit={(e) => { e.preventDefault(); submit(); }}
+    >
+      <input
+        type="url"
+        autoFocus
+        aria-label="YouTube or Vimeo link"
+        placeholder="https://youtube.com/watch?v=..."
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") close(); }}
+        className="h-8 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-xs text-fg outline-none placeholder:text-fg-placeholder focus:border-fg-subtle"
+      />
+      <div className="flex items-center justify-between gap-2">
+        <span className={cn("text-2xs leading-snug", invalid ? "text-danger-fg" : "text-fg-muted")}>
+          {invalid ? "Only YouTube and Vimeo links work" : "Plays when you present"}
+        </span>
+        <button
+          type="submit"
+          disabled={invalid}
+          className="h-7 shrink-0 rounded-md bg-contrast px-2.5 text-xs font-medium text-fg-inverse transition-opacity hover:opacity-90 disabled:opacity-40"
+        >
+          Apply
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function VideoMode({ el, props }: { el: SlideElement; props: ContextBarProps }) {
+  const src = el.props?.src ?? "";
+
+  return (
+    <>
+      <Label className="pl-1.5 font-medium text-fg-strong">Video</Label>
+      <Divider />
+      <BarPopover label="Video link" trigger={<><LinkIcon className="size-3.5" />Video link</>}>
+        {(close) => (
+          <VideoLinkForm value={src} onCommit={(next) => props.onUpdateProps(el.id, { src: next })} close={close} />
+        )}
+      </BarPopover>
+      <CornersMenu el={el} onUpdateProps={props.onUpdateProps} />
+      <Divider />
+      <MoreMenu>
+        <ArrangeItems el={el} onReorder={props.onReorder} onDuplicate={props.onDuplicate} />
+        <DropdownMenuSeparator />
+        {src && (
+          <DropdownMenuItem onClick={() => props.onUpdateProps(el.id, { src: "" })}>
+            <Link2OffIcon /> Remove link
+          </DropdownMenuItem>
+        )}
+        <DeleteItem el={el} onDelete={props.onDelete} />
+      </MoreMenu>
+    </>
+  );
+}
+
 function MultiMode({ props }: { props: ContextBarProps }) {
   const ids = props.selected.map((el) => el.id);
   return (
@@ -965,6 +1064,8 @@ function BarContent({ props }: { props: ContextBarProps }) {
   if (el.type === "image") return <ImageMode key={el.id} el={el} props={props} />;
   if (el.type === "shape") return <ShapeMode key={el.id} el={el} props={props} theme={resolved} />;
   if (el.type === "leaderboard" || el.type === "qrcode") return <WidgetMode key={el.id} el={el} props={props} theme={resolved} />;
+  if (el.type === "countdown") return <CountdownMode key={el.id} el={el} props={props} />;
+  if (el.type === "video") return <VideoMode key={el.id} el={el} props={props} />;
   return (
     <MoreMenu>
       <DeleteItem el={el} onDelete={props.onDelete} />

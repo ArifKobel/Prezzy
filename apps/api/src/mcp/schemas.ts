@@ -8,16 +8,11 @@ const tokenList = THEME_TOKENS.join(", ");
 
 export const uuid = z.string().uuid();
 
-export const elementType = z.enum([
-  "heading",
-  "text",
-  "image",
-  "shape",
-  "quiz",
-  "wordcloud",
-  "leaderboard",
-  "qrcode",
-]);
+export const elementType = z
+  .enum(["heading", "text", "image", "shape", "quiz", "wordcloud", "leaderboard", "qrcode", "countdown", "video"])
+  .describe(
+    "Element kind. countdown shows a timer that starts when the slide is presented (props.seconds). video embeds a YouTube or Vimeo link (props.src) that plays in presenter mode.",
+  );
 
 export const elementProps = z.object({
   content: z
@@ -27,7 +22,10 @@ export const elementProps = z.object({
   fontSize: z.number().min(8).max(96).describe("Text size in pixels on the canonical 960x540 slide.").optional(),
   bold: z.boolean().describe("Bold heading or text without requiring HTML.").optional(),
   align: z.enum(["left", "center", "right"]).describe("Heading or text alignment.").optional(),
-  src: z.string().optional(),
+  src: z
+    .string()
+    .describe("Image URL for image elements. YouTube or Vimeo page URL for video elements.")
+    .optional(),
   color: z.string().describe(`Shape fill. Accepts a CSS color or theme token: ${tokenList}.`).optional(),
   objectFit: z.string().optional(),
   borderRadius: z.number().optional(),
@@ -49,6 +47,13 @@ export const elementProps = z.object({
   textColor: z.string().describe(`Text color. Accepts a CSS color or theme token: ${tokenList}.`).optional(),
   prompt: z.string().optional(),
   maxResponses: z.number().int().optional(),
+  seconds: z
+    .number()
+    .int()
+    .min(1)
+    .max(5999)
+    .describe("Countdown duration in seconds for countdown elements. Defaults to 60.")
+    .optional(),
   heightFitted: z.boolean().optional(),
 }) satisfies z.ZodType<ElementProps>;
 

@@ -29,6 +29,8 @@ const supported: Record<ElementType, Set<keyof ElementProps>> = {
   wordcloud: new Set(["prompt", "maxResponses", "accentColor", "backgroundColor", "textColor"]),
   leaderboard: new Set(["accentColor", "backgroundColor", "textColor"]),
   qrcode: new Set(["accentColor", "backgroundColor", "textColor"]),
+  countdown: new Set(["seconds"]),
+  video: new Set(["src"]),
 };
 
 export function elementWarnings(element: DiagnosableElement): string[] {

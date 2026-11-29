@@ -109,7 +109,7 @@ export function LeaderboardElement({
 
       {showPlaceholder && entries.length === 0 && (
         <p className="mt-auto text-center text-[0.4em] opacity-30 [color:var(--slide-muted)]">
-          Preview — live data during presentation
+          Preview: live data during presentation
         </p>
       )}
     </div>

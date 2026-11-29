@@ -46,7 +46,9 @@ export type ElementType =
   | "quiz"
   | "wordcloud"
   | "leaderboard"
-  | "qrcode";
+  | "qrcode"
+  | "countdown"
+  | "video";
 
 export interface ElementProps {
   content?: string;
@@ -72,6 +74,7 @@ export interface ElementProps {
   textColor?: string;
   prompt?: string;
   maxResponses?: number;
+  seconds?: number;
   sourceId?: string;
   stage?: QuestionStage;
   inheritsFrom?: string[];

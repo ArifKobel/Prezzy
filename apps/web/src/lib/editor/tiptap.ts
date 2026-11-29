@@ -95,6 +95,8 @@ export const ELEMENT_DEFAULTS = {
   wordcloud:   { x: 8, y: 18, width: 84, height: 64, content: "" },
   leaderboard: { x: 8, y: 16, width: 84, height: 68, content: "" },
   qrcode:      { x: 36, y: 18, width: 28, height: 60, content: "" },
+  countdown:   { x: 35, y: 32, width: 30, height: 36, content: "" },
+  video:       { x: 20, y: 18, width: 60, height: 60, content: "" },
 } as const;
 
 export const EDITOR_EXTENSIONS = [

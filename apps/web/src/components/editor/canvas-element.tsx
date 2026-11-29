@@ -8,7 +8,9 @@ import { useCallback, useEffect, useRef } from "react";
 import { ImageElement } from "@/components/elements/image-element";
 import { ShapeElement } from "@/components/elements/shape-element";
 import { TextElement } from "@/components/elements/text-element";
-import { QuestionElement, LeaderboardElement, QRCodeElement, interactiveFontSize } from "@/components/slide-canvas";
+import {
+  CountdownElement, LeaderboardElement, QRCodeElement, QuestionElement, VideoElement, interactiveFontSize,
+} from "@/components/slide-canvas";
 import { isQuestion } from "@/lib/question";
 import { RichTextElement } from "@/components/editor/rich-text-element";
 import { ElementContextMenu } from "@/components/editor/element-context-menu";
@@ -208,8 +210,12 @@ export function CanvasElement({
           )}
 
           {el.type === "qrcode" && (
-            <QRCodeElement showPlaceholder style={resolveElementStyle(el.props, theme)} />
+            <QRCodeElement joinCode={joinCode} showPlaceholder style={resolveElementStyle(el.props, theme)} />
           )}
+
+          {el.type === "countdown" && <CountdownElement seconds={el.props?.seconds} />}
+
+          {el.type === "video" && <VideoElement src={el.props?.src} />}
         </div>
 
         {(isSelected || isEditing) && multiSelected && (

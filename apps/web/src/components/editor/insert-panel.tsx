@@ -25,6 +25,7 @@ const PREVIEW_LIMIT: Partial<Record<ElementCategory, number>> = { shapes: 6 };
 
 const TILE_LAYOUT: Record<ElementCategory, { grid: string; preview: string; showLabel: boolean }> = {
   audience: { grid: "grid-cols-2", preview: "aspect-[4/3]", showLabel: true },
+  widgets: { grid: "grid-cols-2", preview: "aspect-[4/3]", showLabel: true },
   shapes: { grid: "grid-cols-3", preview: "aspect-square", showLabel: false },
   media: { grid: "grid-cols-3", preview: "aspect-square", showLabel: true },
   text: { grid: "grid-cols-1", preview: "aspect-[4/1]", showLabel: false },

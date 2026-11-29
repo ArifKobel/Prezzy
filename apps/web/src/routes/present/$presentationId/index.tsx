@@ -216,6 +216,7 @@ function PresentPage() {
         openedAt={openedAt}
         theme={presentation?.theme}
         slideBg={currentSlide?.bg}
+        live
       />
 
       <PresentControls

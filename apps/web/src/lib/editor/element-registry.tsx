@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { SHAPE_TYPES, type ShapeTypeId, shapeClipPath } from "@/components/slide-canvas";
 import type { EditorActions } from "@/lib/editor/editor-context";
+import { DEFAULT_COUNTDOWN_SECONDS } from "@/lib/countdown";
 
-export type ElementCategory = "audience" | "shapes" | "media" | "text";
+export type ElementCategory = "audience" | "widgets" | "shapes" | "media" | "text";
 
 export interface RegistryElement {
   id: string;
@@ -16,12 +17,13 @@ export interface RegistryElement {
 
 export const CATEGORY_LABELS: Record<ElementCategory, string> = {
   audience: "Audience",
+  widgets: "Widgets",
   shapes: "Shapes",
   media: "Media",
   text: "Text",
 };
 
-export const CATEGORY_ORDER: ElementCategory[] = ["audience", "shapes", "media", "text"];
+export const CATEGORY_ORDER: ElementCategory[] = ["audience", "widgets", "shapes", "media", "text"];
 
 const SQUARE_SHAPE = { width: 18, height: 32 };
 
@@ -112,6 +114,21 @@ export const ELEMENT_REGISTRY: RegistryElement[] = [
     ),
     insert: (actions) => actions.addElement("leaderboard"),
   },
+  {
+    id: "countdown",
+    label: "Countdown",
+    category: "widgets",
+    keywords: ["timer", "clock", "countdown", "break", "minutes", "time"],
+    preview: (
+      <span className="flex w-[60%] flex-col items-center gap-1.5">
+        <span className="text-lg leading-none font-semibold tabular-nums text-fg/70">1:00</span>
+        <span className="h-[2px] w-full rounded-full bg-fg/20">
+          <span className="block h-full w-2/3 rounded-full bg-fg/50" />
+        </span>
+      </span>
+    ),
+    insert: (actions) => actions.insertElement("countdown", { props: { seconds: DEFAULT_COUNTDOWN_SECONDS } }),
+  },
   ...shapeElements,
   {
     id: "image",
@@ -133,6 +150,27 @@ export const ELEMENT_REGISTRY: RegistryElement[] = [
       </svg>
     ),
     insert: (actions) => actions.addElement("image"),
+  },
+  {
+    id: "video",
+    label: "Video",
+    category: "media",
+    keywords: ["youtube", "vimeo", "embed", "movie", "clip", "film", "media"],
+    preview: (
+      <svg
+        width="30"
+        height="30"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="text-fg-muted"
+        aria-hidden="true"
+      >
+        <path d="M3 6h18v12H3zM10 9.5v5l4.5-2.5z" />
+      </svg>
+    ),
+    insert: (actions) => actions.addElement("video"),
   },
   {
     id: "text-heading",
