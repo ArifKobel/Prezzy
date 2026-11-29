@@ -6,6 +6,7 @@ import {
   duplicateSlide,
   questionGroupEnd,
   removeElements,
+  removeQuestion,
   removeSlide,
   setProps,
   setQuestionStep,
@@ -166,5 +167,17 @@ describe("question groups", () => {
     const { slideIds } = addQuestion(doc, "quiz", first, 10);
     for (const slideId of slideIds) expect(questionGroupEnd(doc, slideId)).toBe(slideIds[2]);
     expect(questionGroupEnd(doc, first)).toBe(first);
+  });
+
+  it("removes every slide of a question at once", () => {
+    const { doc, first } = deck();
+    const { slideIds } = addQuestion(doc, "quiz", first, 10);
+    const removed = removeQuestion(doc, slideIds[2]);
+    const state = snapshot(doc);
+
+    expect(removed.sort()).toEqual([...slideIds].sort());
+    expect(state.slides.map((slide) => slide.id)).toEqual([first]);
+    expect(state.elements.filter((el) => el.type === "quiz")).toHaveLength(0);
+    expect(removeQuestion(doc, first)).toEqual([]);
   });
 });

@@ -31,7 +31,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { SlideContextMenu } from "@/components/editor/slide-context-menu";
 import { SlideCanvas } from "@/components/slide-canvas";
 import type { PresencePeer } from "@/lib/editor/use-presence";
-import { buildRail, edgeLabel, QUESTION_KIND_LABEL, type RailItem, type RailSlide, STAGE_LABEL } from "@/lib/question";
+import { buildRail, isQuestion, edgeLabel, QUESTION_KIND_LABEL, type RailItem, type RailSlide, STAGE_LABEL } from "@/lib/question";
 
 export interface SlideStripProps {
   slides: Slide[];
@@ -41,9 +41,10 @@ export interface SlideStripProps {
   onSwitchSlide: (id: string) => void;
   onAddSlide: (afterSlideId?: string) => void;
   onDuplicateSlide: (id: string) => void;
+  onDeleteQuestion?: (slideId: string) => void;
+  onChangeLayout?: (slideId: string) => void;
   onDeleteSlide: (id: string) => void;
   onReorderSlides: (slideIds: string[]) => void;
-  onSetSlideBg: (slideId: string, bg: string | null) => void;
   onPickLayout: () => void;
   theme?: PresentationTheme | null;
 }
@@ -66,6 +67,7 @@ function Thumbnail({
   const { slide, index } = entry;
   const isActive = slide.id === props.activeSlideId;
   const peers = props.peersBySlide.get(slide.id) ?? [];
+  const question = (props.elementsBySlide.get(slide.id) ?? []).find(isQuestion);
   const select = onSelect ?? (() => props.onSwitchSlide(slide.id));
   return (
     <div className="group/thumb relative w-[88px] shrink-0" data-slide-id={slide.id}>
@@ -122,12 +124,12 @@ function Thumbnail({
         </ContextMenuTrigger>
         <SlideContextMenu
           canDelete={props.slides.length > 1}
-          bg={slide.bg}
-          onAddAfter={() => props.onAddSlide(slide.id)}
+          questionLabel={question ? QUESTION_KIND_LABEL(question) : undefined}
           onPickLayout={props.onPickLayout}
+          onChangeLayout={props.onChangeLayout ? () => props.onChangeLayout?.(slide.id) : undefined}
           onDuplicate={() => props.onDuplicateSlide(slide.id)}
           onDelete={() => props.onDeleteSlide(slide.id)}
-          onSetBg={(bg) => props.onSetSlideBg(slide.id, bg)}
+          onDeleteQuestion={props.onDeleteQuestion ? () => props.onDeleteQuestion?.(slide.id) : undefined}
         />
       </ContextMenu>
     </div>

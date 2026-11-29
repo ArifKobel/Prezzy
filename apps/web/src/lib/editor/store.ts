@@ -199,6 +199,17 @@ export function createEditorStore(doc: Y.Doc = createDoc()) {
       if (wasActive) this.setActiveSlide(remaining[0].id);
       else invalidate();
     },
+    removeQuestion(slideId: string) {
+      const before = getState().slides;
+      const removed = cmd.removeQuestion(doc, slideId);
+      if (removed.length === 0) return;
+      const current = active();
+      if (current && removed.includes(current)) {
+        const index = before.findIndex((s) => s.id === removed[0]);
+        const remaining = before.filter((s) => !removed.includes(s.id));
+        this.setActiveSlide(remaining[Math.max(0, Math.min(index - 1, remaining.length - 1))].id);
+      } else invalidate();
+    },
     addQuestion(kind: cmd.QuestionKind) {
       const { slideIds, sourceId } = cmd.addQuestion(doc, kind, insertionPoint());
       const first = slideIds[0];

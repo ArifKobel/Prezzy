@@ -1,56 +1,51 @@
-import {
-  ContextMenuContent, ContextMenuItem, ContextMenuSeparator,
-} from "@Prezzy/ui/components/context-menu";
-import { Copy, LayoutGrid, Paintbrush, Plus, RotateCcw, Trash2 } from "lucide-react";
-
-function pickColor(initial: string, onPick: (v: string) => void) {
-  const input = document.createElement("input");
-  input.type = "color";
-  input.value = initial;
-  input.style.position = "fixed";
-  input.style.opacity = "0";
-  input.style.pointerEvents = "none";
-  document.body.appendChild(input);
-  input.oninput = () => onPick(input.value);
-  input.onblur = () => input.remove();
-  input.click();
-}
+import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from "@Prezzy/ui/components/context-menu";
+import { CopyIcon, LayoutGridIcon, LayoutTemplateIcon, Trash2Icon } from "lucide-react";
 
 export function SlideContextMenu({
-  canDelete, bg, onAddAfter, onPickLayout, onDuplicate, onDelete, onSetBg,
+  canDelete,
+  questionLabel,
+  onPickLayout,
+  onChangeLayout,
+  onDuplicate,
+  onDelete,
+  onDeleteQuestion,
 }: {
   canDelete: boolean;
-  bg?: string | null;
-  onAddAfter: () => void;
+  questionLabel?: string;
   onPickLayout: () => void;
+  onChangeLayout?: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
-  onSetBg: (bg: string | null) => void;
+  onDeleteQuestion?: () => void;
 }) {
   return (
     <ContextMenuContent>
-      <ContextMenuItem onClick={onAddAfter}>
-        <Plus className="size-3.5" /> Add slide after
-      </ContextMenuItem>
       <ContextMenuItem onClick={onPickLayout}>
-        <LayoutGrid className="size-3.5" /> New slide
+        <LayoutGridIcon className="size-3.5" /> New slide after this
       </ContextMenuItem>
-      <ContextMenuSeparator />
-      <ContextMenuItem onClick={onDuplicate}>
-        <Copy className="size-3.5" /> Duplicate slide
-      </ContextMenuItem>
-      <ContextMenuItem onClick={() => pickColor(bg || "#ffffff", onSetBg)}>
-        <Paintbrush className="size-3.5" /> Slide background…
-      </ContextMenuItem>
-      {bg && (
-        <ContextMenuItem onClick={() => onSetBg(null)}>
-          <RotateCcw className="size-3.5" /> Reset background
+      {!questionLabel && onChangeLayout && (
+        <ContextMenuItem onClick={onChangeLayout}>
+          <LayoutTemplateIcon className="size-3.5" /> Change layout
         </ContextMenuItem>
       )}
-      <ContextMenuSeparator />
-      <ContextMenuItem variant="destructive" disabled={!canDelete} onClick={onDelete}>
-        <Trash2 className="size-3.5" /> Delete slide
+      <ContextMenuItem onClick={onDuplicate}>
+        <CopyIcon className="size-3.5" /> {questionLabel ? `Duplicate ${questionLabel.toLowerCase()}` : "Duplicate slide"}
       </ContextMenuItem>
+      <ContextMenuSeparator />
+      {questionLabel && onDeleteQuestion ? (
+        <>
+          <ContextMenuItem variant="destructive" disabled={!canDelete} onClick={onDeleteQuestion}>
+            <Trash2Icon className="size-3.5" /> Delete {questionLabel.toLowerCase()}
+          </ContextMenuItem>
+          <ContextMenuItem variant="destructive" disabled={!canDelete} onClick={onDelete}>
+            <Trash2Icon className="size-3.5" /> Delete only this step
+          </ContextMenuItem>
+        </>
+      ) : (
+        <ContextMenuItem variant="destructive" disabled={!canDelete} onClick={onDelete}>
+          <Trash2Icon className="size-3.5" /> Delete slide
+        </ContextMenuItem>
+      )}
     </ContextMenuContent>
   );
 }

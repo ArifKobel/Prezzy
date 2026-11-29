@@ -215,6 +215,7 @@ function EditorBody({
     return () => window.removeEventListener("keydown", onSlash);
   }, []);
   const [showLayoutPicker, setShowLayoutPicker] = useState(false);
+  const [layoutTarget, setLayoutTarget] = useState<string | null>(null);
   const [view, setView] = useState<"slides" | "flow">("slides");
   const [confirmClear, setConfirmClear] = useState(false);
   const clearAllResponses = useClearAllResponses();
@@ -376,6 +377,28 @@ function EditorBody({
         height: slot.height,
         props: slot.props,
       });
+    }
+    store.clearSelection();
+  }
+
+  function handleApplyLayout(layoutId: string) {
+    const layout = SLIDE_LAYOUTS.find((l) => l.id === layoutId);
+    const slideId = layoutTarget;
+    setLayoutTarget(null);
+    if (!layout || !slideId) return;
+    const onSlide = store.getState().elements
+      .filter((el) => el.slideId === slideId && !INTERACTIVE_TYPES.has(el.type))
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+    const used = new Set<string>();
+    for (const slot of layout.slots) {
+      const match = onSlide.find((el) => !used.has(el.id) && el.type === slot.type);
+      const geo = { x: slot.x, y: slot.y, width: slot.width, height: slot.height };
+      if (match) {
+        used.add(match.id);
+        store.setGeometry(match.id, geo);
+      } else {
+        store.addElement({ type: slot.type, ...geo, props: slot.props });
+      }
     }
     store.clearSelection();
   }
@@ -705,6 +728,14 @@ function EditorBody({
               onClose={closeLayoutPicker}
             />
           )}
+          {layoutTarget && (
+            <NewSlideMenu
+              mode="change"
+              onPickLayout={handleApplyLayout}
+              onAddQuestion={() => {}}
+              onClose={() => setLayoutTarget(null)}
+            />
+          )}
 
           {marqueeRect && canvasRef.current && (() => {
             const cr = canvasRef.current!.getBoundingClientRect();
@@ -826,9 +857,13 @@ function EditorBody({
               onSwitchSlide={(id) => store.setActiveSlide(id)}
               onAddSlide={handleAddSlide}
               onDuplicateSlide={handleDuplicateSlide}
+              onDeleteQuestion={(id) => store.removeQuestion(id)}
+              onChangeLayout={(id) => {
+                store.setActiveSlide(id);
+                setLayoutTarget(id);
+              }}
               onDeleteSlide={handleDeleteSlide}
               onReorderSlides={(ids) => store.reorderSlides(ids)}
-              onSetSlideBg={(id, bg) => store.setSlideBg(id, bg)}
               onPickLayout={() => setShowLayoutPicker(true)}
               theme={theme}
             />

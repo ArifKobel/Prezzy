@@ -17,10 +17,12 @@ const AUDIENCE: AudienceItem[] = [
 ];
 
 export function NewSlideMenu({
+  mode = "new",
   onPickLayout,
   onAddQuestion,
   onClose,
 }: {
+  mode?: "new" | "change";
   onPickLayout: (layoutId: string) => void;
   onAddQuestion: (kind: QuestionKind) => void;
   onClose: () => void;
@@ -33,20 +35,27 @@ export function NewSlideMenu({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const layouts = CONTENT_LAYOUTS.map((id) => SLIDE_LAYOUTS.find((l) => l.id === id)).filter((l) => l !== undefined);
+  const layouts = CONTENT_LAYOUTS.filter((id) => mode === "new" || id !== "blank").map((id) => SLIDE_LAYOUTS.find((l) => l.id === id)).filter((l) => l !== undefined);
 
   return (
     <>
       <div className="fixed inset-0 z-[60]" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} />
       <div
         role="dialog"
-        aria-label="New slide"
-        className="absolute bottom-[92px] left-1/2 z-[61] flex w-[min(600px,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-4 rounded-[10px] border border-hairline bg-surface p-4 shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
+        aria-label={mode === "change" ? "Change layout" : "New slide"}
+        className={cn("absolute left-1/2 z-[61]", mode === "change" ? "top-[68px]" : "bottom-[92px]", "flex w-[min(600px,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-4 rounded-[10px] border border-hairline bg-surface p-4 shadow-[0_8px_30px_rgba(0,0,0,0.08)]")}
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-fg-subtle">Slide</h3>
+          {mode === "change" ? (
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-xs font-medium text-fg-subtle">Change layout</h3>
+              <span className="text-2xs text-fg-muted">Your text and images move into the new layout</span>
+            </div>
+          ) : (
+            <h3 className="text-xs font-medium text-fg-subtle">Slide</h3>
+          )}
           <div className="grid grid-cols-5 gap-2">
             {layouts.map((layout) => (
               <button
@@ -73,6 +82,8 @@ export function NewSlideMenu({
           </div>
         </section>
 
+        {mode === "new" && (
+          <>
         <span className="h-px bg-hairline" />
 
         <section className="flex flex-col gap-2">
@@ -99,6 +110,8 @@ export function NewSlideMenu({
             ))}
           </div>
         </section>
+          </>
+        )}
       </div>
     </>
   );

@@ -337,6 +337,21 @@ function questionGroupSlides(doc: Y.Doc, key: string): string[] {
     .filter((id) => memberSlides.has(id));
 }
 
+export function removeQuestion(doc: Y.Doc, slideId: string): string[] {
+  const key = questionKeyOfSlide(doc, slideId);
+  if (!key) return [];
+  const slideIds = [...new Set(questionMembers(doc, key).map(([, element]) => element.get("slideId") as string))];
+  if (slideIds.length >= slidesOf(doc).size) return [];
+  edit(doc, () => {
+    for (const id of slideIds) {
+      for (const [elementId] of elementEntries(doc, id)) elementsOf(doc).delete(elementId);
+      slidesOf(doc).delete(id);
+    }
+    renumberSlides(doc);
+  });
+  return slideIds;
+}
+
 export function questionGroupEnd(doc: Y.Doc, slideId: string): string {
   const key = questionKeyOfSlide(doc, slideId);
   if (!key) return slideId;
