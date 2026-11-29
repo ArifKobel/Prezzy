@@ -43,17 +43,17 @@ export function DashboardShell({
 
   return (
     <div className="flex h-full flex-col bg-canvas">
-      <header className="flex h-14 shrink-0 items-center gap-6 px-6">
+      <header className="flex h-14 shrink-0 items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <Link to="/dashboard" className="text-md font-bold tracking-tight text-fg-strong">
           prezzy
         </Link>
-        <nav className="flex items-center gap-1">
+        <nav className="flex min-w-0 items-center gap-0.5 sm:gap-1">
           <NavLink to="/dashboard" label="Home" active={activePage === "dashboard"} />
           <NavLink to="/presentations" label="Presentations" active={activePage === "presentations"} />
           <NavLink to="/settings" label="Settings" active={activePage === "settings"} />
         </nav>
         <div className="ml-auto flex items-center gap-3">
-          <Button size="sm" onClick={handleCreateNew}>
+          <Button size="sm" onClick={handleCreateNew} className="max-sm:hidden">
             <PlusIcon />
             New presentation
           </Button>
