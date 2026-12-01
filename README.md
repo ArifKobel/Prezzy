@@ -10,13 +10,15 @@ Prezzy is a web app for building and presenting interactive slide decks. Slides 
 
 ## Features
 
-- Slide editor with text, images, shapes, layout presets and undo/redo. One contextual bar at the top follows the selection (slide, text, question, image, shape), and there is no technical properties panel
-- Searchable element panel (press `/`) backed by one registry, so new components are a single entry
+- Slide editor with text, images, shapes, layout presets and undo/redo. One contextual bar at the top follows the selection (slide, text, question, image, shape, widget), and there is no technical properties panel
+- Searchable element panel (press `/`) with join code, leaderboard, answer count, countdown, shapes, images, YouTube and Vimeo videos and web embeds
+- Any slide can switch to another layout later; its text and images move into the new slots
 - Deck design picked as cards: templates, color palettes, font pairs and corner style, with hex only behind "Custom"
 - Real-time collaboration: multiple people can edit the same deck and see each other's cursors, selections and current slide
 - Polls, quizzes and word clouds built as question groups: a question, voting and results slide that share one question and can each be skipped
 - Answers are edited directly on the slide; type, right answer, timer and steps live in the top bar while the question is selected
 - A flow view that shows the whole deck left to right, with question groups collapsed into stacks and their transitions ("Click", "After 20 s")
+- A whole question group can be duplicated or deleted from the slide strip in one step
 - Time based quiz scoring and a leaderboard
 - Presenter mode with fullscreen slides, live answer counts and automatic advance when a voting timer runs out
 - Audience join flow via QR code / join code, no account needed
@@ -41,6 +43,12 @@ A question is not a special slide type. The voting slide holds the source elemen
 At presentation time each slide is one step. Opening a slide makes it live and stamps the time, the API only accepts answers for the source element while its voting slide is live and inside the timer, and scores quiz answers by how fast they arrived.
 
 The shared editor document and commands live in `packages/editor-doc`. The web editor and server-side automation use the same Yjs operations. React binds to them through the interaction state machine and selection store in `apps/web/src/lib/editor`.
+
+## Slide elements
+
+Every element is a row in `slide_elements` with a `type` and a free-form `props` object, so a new element needs no migration. The editor side is driven by one registry (`apps/web/src/lib/editor/element-registry.tsx`): each entry has a label, category, search keywords, a preview and an insert action, and the element panel, search and category chips are all derived from it. Rendering lives in `apps/web/src/components/elements`, one component per type, shared by the editor canvas, thumbnails, the participant view and presenter mode. Components that would be heavy or interactive while editing (video, embed, countdown) render a static poster unless the canvas is `live`.
+
+Adding an element type touches the shared `ElementType`, the MCP schema and prop diagnostics in the API, the element defaults, one renderer, one registry entry and, if it has settings, one context bar mode.
 
 ## MCP
 
