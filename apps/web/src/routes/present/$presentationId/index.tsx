@@ -6,6 +6,7 @@ import { PresentLoading } from "@/components/present/present-loading";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAnswerCounts } from "@/lib/api/answer-counts";
 import { useSlideElements } from "@/lib/api/elements";
 import {
   endLiveOnUnload, useLeaderboard, useParticipantCount, useResponses, useSetLiveSlide,
@@ -66,8 +67,12 @@ function PresentPage() {
 
   const { data: participantCount } = useParticipantCount(pid);
 
-  const responsesMap: ElementResponses | undefined =
-    sourceId && questionResponses ? { [sourceId]: questionResponses } : undefined;
+  const answerCounts = useAnswerCounts(pid, slides, elements);
+
+  const responsesMap: ElementResponses = {
+    ...answerCounts.responses,
+    ...(sourceId && questionResponses ? { [sourceId]: questionResponses } : {}),
+  };
 
   useEffect(() => {
     if (!currentSlide) return;
@@ -216,6 +221,7 @@ function PresentPage() {
         openedAt={openedAt}
         theme={presentation?.theme}
         slideBg={currentSlide?.bg}
+        answerSources={answerCounts.answerSources}
         live
       />
 

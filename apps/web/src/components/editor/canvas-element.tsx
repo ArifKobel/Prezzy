@@ -9,11 +9,12 @@ import { ImageElement } from "@/components/elements/image-element";
 import { ShapeElement } from "@/components/elements/shape-element";
 import { TextElement } from "@/components/elements/text-element";
 import {
-  CountdownElement, LeaderboardElement, QRCodeElement, QuestionElement, VideoElement, interactiveFontSize,
+  CountdownElement, EmbedElement, LeaderboardElement, QRCodeElement, QuestionElement, VideoElement, interactiveFontSize,
 } from "@/components/slide-canvas";
 import { isQuestion } from "@/lib/question";
 import { RichTextElement } from "@/components/editor/rich-text-element";
 import { ElementContextMenu } from "@/components/editor/element-context-menu";
+import { EditorResponsesElement } from "@/components/editor/editor-responses";
 import { resolveElementStyle } from "@/lib/quiz-constants";
 import { themeColorVar } from "@/lib/theme-tokens";
 import type { EditorInstance } from "@/lib/editor/editor-state";
@@ -216,6 +217,10 @@ export function CanvasElement({
           {el.type === "countdown" && <CountdownElement seconds={el.props?.seconds} />}
 
           {el.type === "video" && <VideoElement src={el.props?.src} />}
+
+          {el.type === "responses" && <EditorResponsesElement el={el} />}
+
+          {el.type === "embed" && <EmbedElement src={el.props?.src} />}
         </div>
 
         {(isSelected || isEditing) && multiSelected && (

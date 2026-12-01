@@ -97,6 +97,8 @@ export const ELEMENT_DEFAULTS = {
   qrcode:      { x: 36, y: 18, width: 28, height: 60, content: "" },
   countdown:   { x: 35, y: 32, width: 30, height: 36, content: "" },
   video:       { x: 20, y: 18, width: 60, height: 60, content: "" },
+  responses:   { x: 38, y: 30, width: 24, height: 40, content: "" },
+  embed:       { x: 15, y: 14, width: 70, height: 72, content: "" },
 } as const;
 
 export const EDITOR_EXTENSIONS = [

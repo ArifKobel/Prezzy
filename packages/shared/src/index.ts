@@ -48,7 +48,9 @@ export type ElementType =
   | "leaderboard"
   | "qrcode"
   | "countdown"
-  | "video";
+  | "video"
+  | "responses"
+  | "embed";
 
 export interface ElementProps {
   content?: string;

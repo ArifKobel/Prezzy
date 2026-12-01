@@ -13,7 +13,7 @@ import {
   ImageOffIcon, ItalicIcon, LinkIcon, Link2OffIcon, ListIcon, ListOrderedIcon, PaletteIcon, RotateCcwIcon,
   Trash2Icon, UnderlineIcon, UploadIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ShapeIcon } from "@/components/editor/editor-ui";
 import { type TextAlignValue, useRichText } from "@/components/editor/toolbar";
 import { parseColorToRgb } from "@/components/editor/toolbar/color-utils";
@@ -25,10 +25,12 @@ import { useResponses } from "@/lib/api/interact";
 import { COUNTDOWN_CHOICES, countdownSeconds, formatCountdown } from "@/lib/countdown";
 import type { EditorInstance } from "@/lib/editor/editor-state";
 import { FONT_FAMILIES } from "@/lib/editor/tiptap";
-import { isQuestion, sourceIdOf, timerOf } from "@/lib/question";
+import { deckQuestions, isQuestion, sourceIdOf, timerOf } from "@/lib/question";
 import { QUIZ_OPTION_LABELS } from "@/lib/quiz-constants";
 import { themeColorValue } from "@/lib/theme-tokens";
 import { parseVideoUrl } from "@/lib/video";
+import { parseEmbedUrl } from "@/lib/embed";
+import { useEditorState } from "@/lib/editor/use-editor";
 
 export interface QuestionSteps {
   question: boolean;
@@ -964,14 +966,48 @@ function CountdownMode({ el, props }: { el: SlideElement; props: ContextBarProps
   );
 }
 
-function VideoLinkForm({ value, onCommit, close }: { value: string; onCommit: (src: string) => void; close: () => void }) {
+interface LinkFormCopy {
+  label: string;
+  placeholder: string;
+  hint: string;
+  error: string;
+}
+
+const VIDEO_LINK_COPY: LinkFormCopy = {
+  label: "YouTube or Vimeo link",
+  placeholder: "https://youtube.com/watch?v=...",
+  hint: "Plays when you present",
+  error: "Only YouTube and Vimeo links work",
+};
+
+const EMBED_LINK_COPY: LinkFormCopy = {
+  label: "Web page link",
+  placeholder: "https://example.com",
+  hint: "Loads live when you present",
+  error: "Use a web link that starts with http or https",
+};
+
+function LinkForm({
+  value,
+  copy,
+  normalize,
+  onCommit,
+  close,
+}: {
+  value: string;
+  copy: LinkFormCopy;
+  normalize: (input: string) => string | null;
+  onCommit: (src: string) => void;
+  close: () => void;
+}) {
   const [draft, setDraft] = useState(value);
   const trimmed = draft.trim();
-  const invalid = trimmed !== "" && !parseVideoUrl(trimmed);
+  const normalized = trimmed === "" ? "" : normalize(trimmed);
+  const invalid = normalized === null;
 
   function submit() {
-    if (invalid) return;
-    onCommit(trimmed);
+    if (normalized === null) return;
+    onCommit(normalized);
     close();
   }
 
@@ -983,8 +1019,8 @@ function VideoLinkForm({ value, onCommit, close }: { value: string; onCommit: (s
       <input
         type="url"
         autoFocus
-        aria-label="YouTube or Vimeo link"
-        placeholder="https://youtube.com/watch?v=..."
+        aria-label={copy.label}
+        placeholder={copy.placeholder}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") close(); }}
@@ -992,7 +1028,7 @@ function VideoLinkForm({ value, onCommit, close }: { value: string; onCommit: (s
       />
       <div className="flex items-center justify-between gap-2">
         <span className={cn("text-2xs leading-snug", invalid ? "text-danger-fg" : "text-fg-muted")}>
-          {invalid ? "Only YouTube and Vimeo links work" : "Plays when you present"}
+          {invalid ? copy.error : copy.hint}
         </span>
         <button
           type="submit"
@@ -1015,7 +1051,13 @@ function VideoMode({ el, props }: { el: SlideElement; props: ContextBarProps }) 
       <Divider />
       <BarPopover label="Video link" trigger={<><LinkIcon className="size-3.5" />Video link</>}>
         {(close) => (
-          <VideoLinkForm value={src} onCommit={(next) => props.onUpdateProps(el.id, { src: next })} close={close} />
+          <LinkForm
+            value={src}
+            copy={VIDEO_LINK_COPY}
+            normalize={(input) => (parseVideoUrl(input) ? input : null)}
+            onCommit={(next) => props.onUpdateProps(el.id, { src: next })}
+            close={close}
+          />
         )}
       </BarPopover>
       <CornersMenu el={el} onUpdateProps={props.onUpdateProps} />
@@ -1028,6 +1070,76 @@ function VideoMode({ el, props }: { el: SlideElement; props: ContextBarProps }) 
             <Link2OffIcon /> Remove link
           </DropdownMenuItem>
         )}
+        <DeleteItem el={el} onDelete={props.onDelete} />
+      </MoreMenu>
+    </>
+  );
+}
+
+function EmbedMode({ el, props }: { el: SlideElement; props: ContextBarProps }) {
+  const src = el.props?.src ?? "";
+
+  return (
+    <>
+      <Label className="pl-1.5 font-medium text-fg-strong">Embed</Label>
+      <Divider />
+      <BarPopover label="Embed link" trigger={<><LinkIcon className="size-3.5" />Embed link</>}>
+        {(close) => (
+          <LinkForm
+            value={src}
+            copy={EMBED_LINK_COPY}
+            normalize={(input) => parseEmbedUrl(input)?.url ?? null}
+            onCommit={(next) => props.onUpdateProps(el.id, { src: next })}
+            close={close}
+          />
+        )}
+      </BarPopover>
+      <CornersMenu el={el} onUpdateProps={props.onUpdateProps} />
+      <Divider />
+      <MoreMenu>
+        <ArrangeItems el={el} onReorder={props.onReorder} onDuplicate={props.onDuplicate} />
+        <DropdownMenuSeparator />
+        {src && (
+          <DropdownMenuItem onClick={() => props.onUpdateProps(el.id, { src: "" })}>
+            <Link2OffIcon /> Remove link
+          </DropdownMenuItem>
+        )}
+        <DeleteItem el={el} onDelete={props.onDelete} />
+      </MoreMenu>
+    </>
+  );
+}
+
+const NEAREST_QUESTION = "nearest";
+
+function ResponsesMode({ el, props }: { el: SlideElement; props: ContextBarProps }) {
+  const slides = useEditorState((state) => state.slides);
+  const elements = useEditorState((state) => state.elements);
+  const questions = useMemo(() => deckQuestions(slides, elements), [slides, elements]);
+  const sourceId = el.props?.sourceId;
+  const chosen = questions.find((q) => q.key === sourceId);
+  const options = [
+    { value: NEAREST_QUESTION, label: "Nearest question" },
+    ...questions.map((q) => ({ value: q.key, label: <span className="block max-w-72 truncate">{q.label}</span> })),
+  ];
+
+  return (
+    <>
+      <Label className="pl-1.5 font-medium text-fg-strong">Answer count</Label>
+      <Divider />
+      <ChoiceMenu
+        label="Question"
+        value={chosen?.key ?? NEAREST_QUESTION}
+        valueLabel={chosen?.label ?? "Nearest question"}
+        options={options}
+        onChange={(value) => props.onUpdateProps(el.id, { sourceId: value === NEAREST_QUESTION ? null : value })}
+      />
+      <Divider />
+      <MoreMenu>
+        <ArrangeItems el={el} onReorder={props.onReorder} onDuplicate={props.onDuplicate} />
+        <DropdownMenuSeparator />
+        <OpacitySub el={el} onUpdateProps={props.onUpdateProps} />
+        <DropdownMenuSeparator />
         <DeleteItem el={el} onDelete={props.onDelete} />
       </MoreMenu>
     </>
@@ -1066,6 +1178,8 @@ function BarContent({ props }: { props: ContextBarProps }) {
   if (el.type === "leaderboard" || el.type === "qrcode") return <WidgetMode key={el.id} el={el} props={props} theme={resolved} />;
   if (el.type === "countdown") return <CountdownMode key={el.id} el={el} props={props} />;
   if (el.type === "video") return <VideoMode key={el.id} el={el} props={props} />;
+  if (el.type === "embed") return <EmbedMode key={el.id} el={el} props={props} />;
+  if (el.type === "responses") return <ResponsesMode key={el.id} el={el} props={props} />;
   return (
     <MoreMenu>
       <DeleteItem el={el} onDelete={props.onDelete} />

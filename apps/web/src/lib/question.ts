@@ -73,3 +73,54 @@ export function edgeLabel(from: QuestionStage | null, question: ElementLike): st
   }
   return "Click";
 }
+
+type DeckElement = ElementLike & Pick<SlideElement, "slideId">;
+
+export interface AnswerSource {
+  key: string;
+  cloud: boolean;
+}
+
+export interface DeckQuestion extends AnswerSource {
+  label: string;
+}
+
+export function deckQuestions(slides: Array<{ id: string }>, elements: DeckElement[]): DeckQuestion[] {
+  const questions = elements.filter(isQuestion);
+  const seen = new Set<string>();
+  const result: DeckQuestion[] = [];
+  for (const slide of slides) {
+    const found = questions.find((el) => el.slideId === slide.id);
+    if (!found) continue;
+    const key = sourceIdOf(found);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const source = questions.find((el) => el.id === key) ?? found;
+    const cloud = source.type === "wordcloud";
+    const text = ((cloud ? source.props?.prompt : source.props?.question) ?? "").trim();
+    result.push({ key, cloud, label: text || (cloud ? "Untitled word cloud" : "Untitled question") });
+  }
+  return result;
+}
+
+export function answerSourceOf(
+  el: DeckElement,
+  slides: Array<{ id: string }>,
+  elements: DeckElement[],
+): AnswerSource | null {
+  const questions = elements.filter(isQuestion);
+  const wanted = el.props?.sourceId;
+  if (wanted) {
+    const match =
+      questions.find((q) => sourceIdOf(q) === wanted) ??
+      questions.find((q) => q.props?.inheritsFrom?.includes(wanted));
+    if (match) return { key: sourceIdOf(match), cloud: match.type === "wordcloud" };
+  }
+  const index = slides.findIndex((slide) => slide.id === el.slideId);
+  for (let i = index; i >= 0; i--) {
+    const slideId = slides[i]?.id;
+    const found = questions.find((q) => q.slideId === slideId);
+    if (found) return { key: sourceIdOf(found), cloud: found.type === "wordcloud" };
+  }
+  return null;
+}

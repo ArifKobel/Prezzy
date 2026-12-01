@@ -11,12 +11,16 @@ export function usePresentationByJoinCode(code: string | null) {
   });
 }
 
-export function useResponses(elementId: string | null) {
-  return useQuery({
+export function responsesQueryOptions(elementId: string | null) {
+  return {
     queryKey: ["responses", elementId],
     queryFn: () => apiFetch<AudienceResponse[]>(`/elements/${elementId}/responses`),
     enabled: !!elementId,
-  });
+  };
+}
+
+export function useResponses(elementId: string | null) {
+  return useQuery(responsesQueryOptions(elementId));
 }
 
 export function useLeaderboard(presentationId: string | null) {

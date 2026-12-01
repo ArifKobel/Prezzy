@@ -300,6 +300,7 @@ function MediaBody() {
   const actions = useEditorActions();
   const { activeSlideId, uploadingImageId } = useEditorCtxState();
   const disabled = !activeSlideId;
+  const mediaItems = ELEMENT_REGISTRY.filter((item) => item.category === "media" && item.id !== "image");
 
   return (
     <>
@@ -325,8 +326,25 @@ function MediaBody() {
             Image from link
           </button>
         </section>
+        {mediaItems.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <h3 className="px-1 text-xs font-medium text-fg-subtle">Video and web</h3>
+            <div className={cn("grid gap-2", TILE_LAYOUT.media.grid)}>
+              {mediaItems.map((item) => (
+                <Tile
+                  key={item.id}
+                  item={item}
+                  previewClass={TILE_LAYOUT.media.preview}
+                  showLabel
+                  disabled={disabled}
+                  onInsert={() => item.insert(actions)}
+                />
+              ))}
+            </div>
+          </section>
+        )}
         <p className="px-1 text-2xs leading-snug text-fg-muted">
-          Images land on the current slide. Drag the corners to resize.
+          Media lands on the current slide. Drag the corners to resize.
         </p>
       </PanelBody>
     </>

@@ -31,6 +31,8 @@ const supported: Record<ElementType, Set<keyof ElementProps>> = {
   qrcode: new Set(["accentColor", "backgroundColor", "textColor"]),
   countdown: new Set(["seconds"]),
   video: new Set(["src"]),
+  responses: new Set(["sourceId"]),
+  embed: new Set(["src"]),
 };
 
 export function elementWarnings(element: DiagnosableElement): string[] {

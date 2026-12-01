@@ -14,13 +14,15 @@ import { TextElement } from "@/components/elements/text-element";
 import { ImageElement } from "@/components/elements/image-element";
 import { ShapeElement } from "@/components/elements/shape-element";
 import { QuestionElement } from "@/components/elements/question-element";
-import { sourceIdOf } from "@/lib/question";
+import { type AnswerSource, answerSourceOf, sourceIdOf } from "@/lib/question";
 import { LeaderboardElement } from "@/components/elements/leaderboard-element";
 import { QRCodeElement } from "@/components/elements/qr-code-element";
 import { CountdownElement } from "@/components/elements/countdown-element";
 import { VideoElement } from "@/components/elements/video-element";
+import { ResponsesElement } from "@/components/elements/responses-element";
+import { EmbedElement } from "@/components/elements/embed-element";
 
-export { QuestionElement, LeaderboardElement, QRCodeElement, CountdownElement, VideoElement };
+export { QuestionElement, LeaderboardElement, QRCodeElement, CountdownElement, VideoElement, ResponsesElement, EmbedElement };
 
 export const DESIGN_W = 960;
 export const DESIGN_H = 540;
@@ -127,6 +129,7 @@ interface SlideCanvasProps {
   theme?: PresentationTheme | null;
   slideBg?: string | null;
   live?: boolean;
+  answerSources?: Record<string, AnswerSource | null>;
 }
 
 export function SlideCanvas({
@@ -142,6 +145,7 @@ export function SlideCanvas({
   theme,
   slideBg,
   live = false,
+  answerSources,
 }: SlideCanvasProps) {
   const outerRef = useRef<HTMLDivElement>(null);
   const [fitScale, setFitScale] = useState<number | null>(null);
@@ -168,6 +172,9 @@ export function SlideCanvas({
     [elements],
   );
 
+  const answerSourceFor = (el: SlideElement): AnswerSource | null =>
+    answerSources ? (answerSources[el.id] ?? null) : answerSourceOf(el, [{ id: el.slideId }], elements);
+
   const inner = (
     <>
       {sorted.map((el) => {
@@ -175,6 +182,7 @@ export function SlideCanvas({
         const isHeading = el.type === "heading";
         const isText = el.type === "text";
         const transform = elementTransform(el.props);
+        const answerSource = el.type === "responses" ? answerSourceFor(el) : undefined;
 
         return (
           <div
@@ -203,7 +211,7 @@ export function SlideCanvas({
               />
             )}
 
-            {el.type === "image" && (
+            {el.type === "image" && (el.props?.src || !live) && (
               <ImageElement
                 src={el.props?.src}
                 objectFit={el.props?.objectFit}
@@ -243,6 +251,15 @@ export function SlideCanvas({
             {el.type === "countdown" && <CountdownElement seconds={el.props?.seconds} running={live} />}
 
             {el.type === "video" && <VideoElement src={el.props?.src} live={live} />}
+
+            {answerSource !== undefined && (
+              <ResponsesElement
+                count={answerSource ? (responses?.[answerSource.key]?.length ?? 0) : 0}
+                cloud={answerSource?.cloud}
+              />
+            )}
+
+            {el.type === "embed" && <EmbedElement src={el.props?.src} live={live} />}
           </div>
         );
       })}

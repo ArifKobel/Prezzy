@@ -12,3 +12,11 @@ export function useSlideElements(slideId: string | null) {
     enabled: !!slideId,
   });
 }
+
+export function usePresentationElements(presentationId: string | null) {
+  return useQuery({
+    queryKey: ["presentationElements", presentationId],
+    queryFn: () => apiFetch<SlideElement[]>(`/presentations/${presentationId}/elements`),
+    enabled: !!presentationId,
+  });
+}

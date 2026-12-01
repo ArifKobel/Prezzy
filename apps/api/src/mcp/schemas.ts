@@ -9,9 +9,9 @@ const tokenList = THEME_TOKENS.join(", ");
 export const uuid = z.string().uuid();
 
 export const elementType = z
-  .enum(["heading", "text", "image", "shape", "quiz", "wordcloud", "leaderboard", "qrcode", "countdown", "video"])
+  .enum(["heading", "text", "image", "shape", "quiz", "wordcloud", "leaderboard", "qrcode", "countdown", "video", "responses", "embed"])
   .describe(
-    "Element kind. countdown shows a timer that starts when the slide is presented (props.seconds). video embeds a YouTube or Vimeo link (props.src) that plays in presenter mode.",
+    "Element kind. countdown shows a timer that starts when the slide is presented (props.seconds). video embeds a YouTube or Vimeo link (props.src) that plays in presenter mode. responses shows a live count of answers to a question (props.sourceId, or the nearest question at or before its slide when omitted). embed shows any http(s) web page (props.src) in a sandboxed frame while presenting, with a link poster in the editor.",
   );
 
 export const elementProps = z.object({
@@ -24,7 +24,7 @@ export const elementProps = z.object({
   align: z.enum(["left", "center", "right"]).describe("Heading or text alignment.").optional(),
   src: z
     .string()
-    .describe("Image URL for image elements. YouTube or Vimeo page URL for video elements.")
+    .describe("Image URL for image elements. YouTube or Vimeo page URL for video elements. Any http(s) page URL for embed elements.")
     .optional(),
   color: z.string().describe(`Shape fill. Accepts a CSS color or theme token: ${tokenList}.`).optional(),
   objectFit: z.string().optional(),
@@ -53,6 +53,12 @@ export const elementProps = z.object({
     .min(1)
     .max(5999)
     .describe("Countdown duration in seconds for countdown elements. Defaults to 60.")
+    .optional(),
+  sourceId: z
+    .string()
+    .describe(
+      "For responses elements: id of the quiz or word cloud element whose answers are counted. Omit to follow the nearest question at or before the slide.",
+    )
     .optional(),
   heightFitted: z.boolean().optional(),
 }) satisfies z.ZodType<ElementProps>;

@@ -1,3 +1,4 @@
+import { GlobeIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { SHAPE_TYPES, type ShapeTypeId, shapeClipPath } from "@/components/slide-canvas";
 import type { EditorActions } from "@/lib/editor/editor-context";
@@ -115,6 +116,19 @@ export const ELEMENT_REGISTRY: RegistryElement[] = [
     insert: (actions) => actions.addElement("leaderboard"),
   },
   {
+    id: "responses",
+    label: "Answer count",
+    category: "audience",
+    keywords: ["answers", "responses", "votes", "count", "counter", "total", "participation", "live", "number"],
+    preview: (
+      <span className="flex flex-col items-center gap-1">
+        <span className="text-xl leading-none font-semibold tabular-nums text-fg/70">128</span>
+        <span className="text-[9px] leading-none text-fg-muted">answers</span>
+      </span>
+    ),
+    insert: (actions) => actions.addElement("responses"),
+  },
+  {
     id: "countdown",
     label: "Countdown",
     category: "widgets",
@@ -171,6 +185,14 @@ export const ELEMENT_REGISTRY: RegistryElement[] = [
       </svg>
     ),
     insert: (actions) => actions.addElement("video"),
+  },
+  {
+    id: "embed",
+    label: "Embed",
+    category: "media",
+    keywords: ["embed", "website", "web page", "iframe", "link", "url", "miro", "figma", "map", "form", "web"],
+    preview: <GlobeIcon className="size-[30px] text-fg-muted" strokeWidth={1.5} aria-hidden="true" />,
+    insert: (actions) => actions.addElement("embed"),
   },
   {
     id: "text-heading",

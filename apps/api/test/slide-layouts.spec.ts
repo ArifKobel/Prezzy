@@ -35,6 +35,14 @@ describe("element diagnostics", () => {
     ]);
   });
 
+  it("knows the props of responses and embed elements", () => {
+    expect(elementWarnings({ type: "responses", x: 0, y: 0, width: 10, height: 10, props: { sourceId: "q" } })).toEqual([]);
+    expect(elementWarnings({ type: "embed", x: 0, y: 0, width: 10, height: 10, props: { src: "https://example.com" } })).toEqual([]);
+    expect(elementWarnings({ type: "responses", x: 0, y: 0, width: 10, height: 10, props: { src: "x" } })).toEqual([
+      "Prop src is ignored for responses elements.",
+    ]);
+  });
+
   it("treats a stored element without props as clean", () => {
     expect(elementWarnings({ type: "text", x: 0, y: 0, width: 10, height: 10, props: null })).toEqual([]);
   });
