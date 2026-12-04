@@ -34,7 +34,8 @@ export function LinkForm({ value, copy, normalize, onCommit, close }: LinkFormPr
       onSubmit={(e) => { e.preventDefault(); submit(); }}
     >
       <input
-        type="url"
+        type="text"
+        inputMode="url"
         autoFocus
         aria-label={copy.label}
         placeholder={copy.placeholder}
