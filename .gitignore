@@ -52,3 +52,6 @@ temp
 
 # Storybook
 storybook-static
+
+packages/*/src/**/*.js
+packages/*/src/**/*.js.map
