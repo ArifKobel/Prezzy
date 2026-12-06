@@ -124,3 +124,15 @@ export function answerSourceOf(
   }
   return null;
 }
+
+export interface QuestionStepState {
+  question: boolean;
+  results: boolean;
+}
+
+export function questionStepsOf(elements: readonly ElementLike[], key: string | null): QuestionStepState {
+  const stages = new Set(
+    elements.filter((el) => isQuestion(el) && el.props?.sourceId === key).map((el) => el.props?.stage),
+  );
+  return { question: stages.has("question"), results: stages.has("results") };
+}

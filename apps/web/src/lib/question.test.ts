@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerSourceOf, buildRail, deckQuestions } from "@/lib/question";
+import { answerSourceOf, buildRail, deckQuestions, questionStepsOf } from "@/lib/question";
 
 describe("buildRail", () => {
   it("gives every piece of a split group its own id", () => {
@@ -49,5 +49,22 @@ describe("answer sources", () => {
       { id: "m1", slideId: "s2", type: "quiz" as const, props: { inheritsFrom: ["q1"] } },
     ];
     expect(answerSourceOf(counter("s4", "q1"), slides, promoted)).toEqual({ key: "m1", cloud: false });
+  });
+});
+
+describe("questionStepsOf", () => {
+  const elements = [
+    { id: "src", type: "quiz" as const, props: null },
+    { id: "q", type: "quiz" as const, props: { sourceId: "src", stage: "question" as const } },
+    { id: "r", type: "quiz" as const, props: { sourceId: "other", stage: "results" as const } },
+  ];
+
+  it("reports which extra steps exist for a question", () => {
+    expect(questionStepsOf(elements, "src")).toEqual({ question: true, results: false });
+    expect(questionStepsOf(elements, "other")).toEqual({ question: false, results: true });
+  });
+
+  it("reports no steps without a selected question", () => {
+    expect(questionStepsOf(elements, null)).toEqual({ question: false, results: false });
   });
 });

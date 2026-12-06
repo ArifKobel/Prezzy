@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { uploadImage } from "@/lib/api/files";
 
@@ -34,10 +34,17 @@ export function useImageUpload({
     setShowImageUrlDialog(null);
   }
 
-  function triggerImageUpload(elementId: string) {
+  const triggerImageUpload = useCallback((elementId: string) => {
     pendingUploadElId.current = elementId;
     fileInputRef.current?.click();
-  }
+  }, []);
+
+  const openImageUrlDialog = useCallback((elementId: string, currentSrc?: string) => {
+    setShowImageUrlDialog(elementId);
+    setImageUrlInput(currentSrc ?? "");
+  }, []);
+
+  const closeImageUrlDialog = useCallback(() => setShowImageUrlDialog(null), []);
 
   function handleFileInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -49,8 +56,9 @@ export function useImageUpload({
   return {
     uploadingImageId,
     imageUrlInput, setImageUrlInput,
-    showImageUrlDialog, setShowImageUrlDialog,
+    showImageUrlDialog,
     fileInputRef,
     handleImageUpload, handleImageUrlSubmit, triggerImageUpload, handleFileInputChange,
+    openImageUrlDialog, closeImageUrlDialog,
   };
 }
