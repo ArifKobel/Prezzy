@@ -172,7 +172,7 @@ describe("question groups", () => {
   it("removes every slide of a question at once", () => {
     const { doc, first } = deck();
     const { slideIds } = addQuestion(doc, "quiz", first, 10);
-    const removed = removeQuestion(doc, slideIds[2]);
+    const removed = removeQuestion(doc, slideIds[2]!);
     const state = snapshot(doc);
 
     expect(removed.sort()).toEqual([...slideIds].sort());
