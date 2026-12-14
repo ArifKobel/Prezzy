@@ -26,8 +26,8 @@
   },
   "devDependencies": {
     "@Prezzy/config": "workspace:*",
-    "@biomejs/biome": "^2.5.7",
-    "turbo": "^2.8.12",
+    "@biomejs/biome": "^2.6.10",
+    "turbo": "^2.11.14",
     "typescript": "^5"
   },
   "packageManager": "pnpm@10.25.0"
